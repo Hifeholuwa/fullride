@@ -47,7 +47,9 @@ Scholarship lists go out of date. Fullride checks itself every morning with `.gi
 
 The AI sees public scholarship pages. It never sees visitors or their answers.
 
-To turn it on, add a repository secret named `ANTHROPIC_API_KEY`. Without a key, the scan still reads the pages and opens an issue when one changes. Some official sites don’t let robots in, and their cards say so.
+**Status:** steps that need AI are built and tested against a stand-in, but not switched on yet because they cost money to run. We’re looking for funding. Today the scan reads the pages and opens an issue when one changes, and a person makes the update.
+
+To turn the AI on, add a repository secret named `ANTHROPIC_API_KEY`. Without a key, the scan still reads the pages and opens an issue when one changes. Some official sites don’t let robots in, and their cards say so.
 
 ```
 npm ci --ignore-scripts --prefix scan   # once
