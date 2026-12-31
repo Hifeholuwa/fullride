@@ -238,7 +238,7 @@ export function boxes(canvas, taken) {
   const shade = shadow(7.5);
   shade.position.y = -2.35;
   group.add(shade);
-  const ground = field(innerWidth >= 700);
+  const ground = field(innerWidth > 860);
   ground.mesh.position.y = -2.42;
   group.add(ground.mesh);
   // Where the mouse or finger points on the ground, in the ground's own space.
@@ -267,7 +267,7 @@ export function boxes(canvas, taken) {
     view = [halfW, halfH];
     time = beat === 0 ? (time + dt) % LOOP : 3;
     const leave = (from) => clamp((time - from) / 0.85) ** 3;
-    const wide = halfW > halfH;
+    const wide = innerWidth > 860;
     const open = beat >= 1 && beat <= 3;
     const focus = open ? beat - 1 : -1;
     // On a phone the stack gets whatever room the words leave.
@@ -358,7 +358,7 @@ export function wheel(canvas, list, change) {
     if (auto && rest > 3) go(at + 1);
     if (!grip) place = damp(place, at, still ? 50 : 4.5, dt);
     hop = damp(hop, 0, 3.2, dt);
-    const wide = innerWidth >= 700;
+    const wide = innerWidth > 860;
     const size = Math.min(halfW * (wide ? 0.3 : 0.5), halfH * 0.72) / (W * 0.62);
     slabs.forEach((mesh, i) => {
       let k = wrap(i - place);
@@ -515,7 +515,7 @@ export function orbit(canvas, list) {
 
 /* Scene 4: graduation day. Caps go up, hang, and come down */
 export function caps(canvas) {
-  const wide = innerWidth >= 700;
+  const wide = innerWidth > 860;
   const looks = [paint.blue, paint.deep];
   const all = Array.from({ length: wide ? 16 : 9 }, (_, i) => {
     const cap = makeCap(looks[i % 2]);
