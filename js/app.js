@@ -1,6 +1,6 @@
 // The home page: the story, the questions and the results.
 import { SCHOLARSHIPS } from './data.js';
-import { QUESTIONS, check, match, today, niceDate, calendar } from './match.js';
+import { QUESTIONS, check, match, timing, today, niceDate, calendar } from './match.js';
 import { pinned, reveal } from './motion.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,13 +19,6 @@ function el(tag, props = {}, ...children) {
   for (const [name, value] of Object.entries(props)) name in node ? (node[name] = value) : node.setAttribute(name, value);
   node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
   return node;
-}
-
-/* The nearest real deadline, shown in the hero */
-const nearest = match(SCHOLARSHIPS, {}, today()).find((row) => row.when.state === 'open');
-if (nearest) {
-  const { item, when } = nearest;
-  $('next').append(el('b', {}, item.name), ` closes ${when.days === 0 ? 'today' : when.days === 1 ? 'tomorrow' : `in ${when.days} days`}`);
 }
 
 /* Questions */
@@ -143,14 +136,14 @@ function card(row) {
     el('div', { className: 'card-top' },
       line ? el('p', { className: 'days' }, el('b', {}, String(line[2])), el('span', {}, line[3], el('small', {}, `${line[0]} ${line[1]}`)))
         : el('p', { className: 'days' }, el('span', {}, when.state === 'varies' ? 'Dates vary' : 'Next round')),
-      el('span', { className: 'fit' }, verdict === 'fit' ? 'Fits so far' : 'Look closer')),
+      el('span', { className: 'fit' }, item.source === 'search' ? 'Check this twice' : verdict === 'fit' ? 'Fits so far' : 'Look closer')),
     el('h4', {}, item.name),
     el('p', { className: 'to' }, item.to),
-    el('p', {}, `${item.covers}.`),
     el('p', { className: 'first' }, el('b', {}, 'Do this first'), item.first),
-    note && el('p', { className: 'fine' }, note),
-    item.source === 'search' && el('p', { className: 'fine' }, 'We couldn’t open this official page ourselves, so check it twice.'),
-    el('details', {}, el('summary', {}, 'What you need'), list),
+    el('details', {}, el('summary', {}, 'Details'),
+      el('p', {}, `${item.covers}.`), list,
+      note && el('p', { className: 'fine' }, note),
+      item.source === 'search' && el('p', { className: 'fine' }, 'We couldn’t open this official page ourselves.')),
     el('div', { className: 'go' }, el('a', { className: 'btn', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, 'Official page', el('span', { className: 'sr' }, ` for ${item.name}, opens in a new tab`)),
       when.window && el('button', { className: 'text', type: 'button', onclick: () => save(item, when.window) }, 'Add to calendar')));
   node.dataset.verdict = verdict;
@@ -241,7 +234,7 @@ try {
     watch.disconnect();
     build();
   }, { rootMargin: '900px' }).observe(node);
-  near($('quiz-3d'), () => { tower = three.tower($('tower'), SCHOLARSHIPS); tower.keep(possible()); });
+  near($('quiz-3d'), () => { tower = three.tower($('tower'), SCHOLARSHIPS.map((s) => ({ ...s, open: timing(s, today()).state === 'open' }))); tower.keep(possible()); });
   near($('caps'), () => three.caps($('caps')));
 } catch {
   root.classList.add('no-3d');

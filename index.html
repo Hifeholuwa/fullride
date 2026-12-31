@@ -15,8 +15,9 @@
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/menu.js"></script>
 <script type="module" src="js/motion.js"></script>
+<script type="module" src="js/footer.js"></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="brand" href="./" aria-label="Fullride home"><span class="mark"><img src="assets/mark.svg" alt="" width="64" height="85"></span><span class="name">Full<em>ride</em></span></a>
@@ -28,7 +29,6 @@
       <li class="only-menu"><a href="./#match">Find my match</a></li>
     </ul>
   </nav>
-  <a class="btn white small" href="./#match">Find my match</a>
 </header>
 <main id="main">
   <section class="story" id="story" data-beat="0">
@@ -37,27 +37,24 @@
       <img class="flat" src="assets/mark.svg" alt="" width="64" height="85">
       <div class="beat b0">
         <h1>Get your master’s <em>fully paid</em></h1>
-        <p>Answer seven questions. See which of 22 real scholarships you can go for.</p>
-        <a class="btn white" href="#match">Find my match</a>
+        <p>Seven questions. 22 real scholarships.</p>
+        <a class="btn gold" href="#match">Find my match</a>
       </div>
       <div class="beat b1">
         <h2><em>Tuition</em></h2>
-        <p>Gates Cambridge covers the full cost of your course.</p>
+        <p>Gates Cambridge pays all of it.</p>
       </div>
       <div class="beat b2">
         <h2><em>£23,152</em></h2>
-        <p>A year to live on, from the same scholarship.</p>
+        <p>To live on, every year.</p>
       </div>
       <div class="beat b3">
         <h2><em>Flights</em></h2>
-        <p>PTDF pays for your ticket, tuition and living costs.</p>
+        <p>PTDF covers your ticket too.</p>
       </div>
       <div class="beat b4">
         <h2>That’s a <em>full ride</em></h2>
-        <p>Now find the ones you can win.</p>
-        <a class="btn blue" href="#match">Find my match</a>
       </div>
-      <p class="next" id="next"></p>
     </div>
   </section>
   <noscript><p class="wrap note">The matcher needs JavaScript. You can still read <a href="all.html">every scholarship</a> without it.</p></noscript>
@@ -67,7 +64,7 @@
     <div class="quiz-in">
       <div class="quiz-3d" id="quiz-3d">
         <canvas id="tower" aria-hidden="true"></canvas>
-        <p class="tally" aria-hidden="true"><b id="left">22</b><span>still possible<small id="change">Each block is a real scholarship</small></span></p>
+        <p class="tally" aria-hidden="true"><b id="left">22</b><span>still possible<small id="change">Gold ones are open now</small></span></p>
         <p class="sr" role="status" id="live"></p>
       </div>
       <div class="ask">
@@ -84,7 +81,7 @@
         <h2 id="result-h"></h2>
         <p id="result-p"></p>
         <div class="actions">
-          <a class="btn white" id="share" target="_blank" rel="noopener noreferrer" href="https://wa.me/">Send to WhatsApp</a>
+          <a class="btn gold" id="share" target="_blank" rel="noopener noreferrer" href="https://wa.me/">Send to WhatsApp</a>
           <button class="text" type="button" id="edit">Change my answers</button>
         </div>
       </div>
@@ -94,10 +91,9 @@
   </section>
 
   <section class="trust wrap">
-    <h2 class="fill">A real scholarship never sells you a slot. <em>So don’t pay for one.</em> We read the official pages, checked the dates, and left out what we couldn’t confirm.</h2>
+    <h2 class="fill">A real scholarship never sells you a slot. <em>So don’t pay for one.</em></h2>
     <div class="trust-go rise">
       <a class="btn blue" href="about.html">How we check</a>
-      <a class="text" href="all.html">Read all 22</a>
     </div>
   </section>
 
@@ -105,14 +101,16 @@
     <canvas id="caps" aria-hidden="true"></canvas>
     <div class="day-in">
       <h2>Picture <em>the day</em></h2>
-      <a class="btn white" href="#match">Find my match</a>
+      <a class="btn gold" href="#match">Find my match</a>
     </div>
   </section>
 </main>
 <footer class="foot">
-  <a class="brand" href="./" aria-label="Fullride home"><span class="mark"><img src="assets/mark.svg" alt="" width="64" height="85"></span><span class="name">Full<em>ride</em></span></a>
-  <p>Fullride is a free guide, not an offer. Only the official page can confirm the rules and dates.</p>
-  <p class="foot-links"><a href="about.html#privacy">Privacy</a> <a href="mailto:areolaiifeoluwa@gmail.com">Report a mistake</a></p>
+  <div class="sign" aria-hidden="true"><canvas id="sign"></canvas><p class="name">Full<em>ride</em></p></div>
+  <div class="foot-in">
+    <p>A free guide. The official page always has the final word.</p>
+    <p class="foot-links"><a href="about.html#privacy">Privacy</a><a href="mailto:areolaiifeoluwa@gmail.com">Report a mistake</a></p>
+  </div>
 </footer>
 </body>
 </html>

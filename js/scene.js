@@ -3,7 +3,7 @@
 import * as T from './vendor/three.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BLUE = '#0f3dff', SKY = '#86a4ff';
+const BLUE = '#0f3dff', SKY = '#86a4ff', INK = '#050b3b';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const damp = (a, b, speed, dt) => a + (b - a) * (1 - Math.exp(-speed * dt));
 const bounce = (t) => {
@@ -32,18 +32,18 @@ for (const [w, h, x, y, z, power] of [[9, 5, 0, 9, 2, 7], [3, 11, -9, 2, 3, 5], 
 }
 const light = new T.PMREMGenerator(gl).fromScene(studio, 0.03).texture;
 const gloss = (color, more = {}) => new T.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.85, ...more });
-const paint = { blue: gloss('#0b3bff', { envMapIntensity: 0.6 }), deep: gloss('#050f63', { envMapIntensity: 0.45, clearcoat: 0.45, specularIntensity: 0.5 }), sky: gloss(SKY), white: gloss('#f1f4ff', { envMapIntensity: 0.7 }), rope: gloss('#f4f7ff', { clearcoat: 0, roughness: 0.6 }) };
+const paint = { blue: gloss('#0b3bff', { envMapIntensity: 0.6 }), deep: gloss('#050f63', { envMapIntensity: 0.45, clearcoat: 0.45, specularIntensity: 0.5 }), sky: gloss(SKY), gold: gloss('#ffc400', { envMapIntensity: 0.75 }), white: gloss('#f1f4ff', { envMapIntensity: 0.7 }), rope: gloss('#f4f7ff', { clearcoat: 0, roughness: 0.6 }) };
 
 /** Text drawn flat onto the front of a box. */
-function label(text, color, width, height) {
+function label(text, color, width, height, font = '600 {}px Poppins, sans-serif', share = 0.5) {
   const board = document.createElement('canvas');
   board.width = 512;
   board.height = Math.round((512 * height) / width);
   const pen = board.getContext('2d');
-  let size = board.height * 0.5;
-  pen.font = `600 ${size}px Poppins, sans-serif`;
+  let size = board.height * share;
+  pen.font = font.replace('{}', size);
   size *= Math.min(1, 440 / pen.measureText(text).width);
-  pen.font = `600 ${size}px Poppins, sans-serif`;
+  pen.font = font.replace('{}', size);
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
   pen.fillStyle = color;
@@ -77,7 +77,7 @@ function solid(geometry, material) {
 }
 
 /** A graduation cap, built from simple shapes. */
-function makeCap(top, rope = paint.rope) {
+function makeCap(top, rope = paint.gold) {
   const cap = new T.Group();
   const skull = solid(new T.CylinderGeometry(0.62, 0.7, 0.46, 40), top);
   skull.position.y = 0.2;
@@ -167,7 +167,7 @@ export function boxes(canvas, taken) {
   const W = 3, H = 1.36, GAP = 0.05;
   const shape = new T.RoundedBoxGeometry(W, H, W, 6, 0.17);
   const group = new T.Group();
-  const items = [['Tuition', 'white', BLUE, 0.1], ['Living', 'sky', '#ffffff', -0.14], ['Flights', 'deep', '#ffffff', 0.06]].map(([text, color, ink, twist], i) => {
+  const items = [['Tuition', 'white', BLUE, 0.1], ['Living', 'gold', INK, -0.14], ['Flights', 'deep', '#ffffff', 0.06]].map(([text, color, ink, twist], i) => {
     const box = solid(shape, paint[color]);
     for (const turn of [0, Math.PI / 2]) {
       const words = label(text, ink, W * 0.86, H * 0.8);
@@ -176,7 +176,7 @@ export function boxes(canvas, taken) {
       box.add(words);
     }
     group.add(box);
-    return { box, twist, home: (1 - i) * (H + GAP), x: 0, y: 0, z: 0, r: twist, s: 1 };
+    return { box, twist, air: 1, home: (1 - i) * (H + GAP), x: 0, y: 0, z: 0, r: twist, s: 1 };
   });
   const cap = makeCap(paint.deep);
   cap.scale.setScalar(1.12);
@@ -185,10 +185,14 @@ export function boxes(canvas, taken) {
   shade.position.y = -2.35;
   group.add(shade);
   const now = { turn: -1.4, tilt: 0.3, x: null, y: 0, size: null, lift: 0 };
-  let clock = 0, beat = 0;
+  // On the first screen the stack builds, rests, flies apart and builds again.
+  const LOOP = 9.5;
+  let clock = 0, beat = 0, time = 0, capAir = 1;
 
   const stage = makeStage(canvas, (dt, halfW, halfH) => {
     clock += dt;
+    time = beat === 0 ? (time + dt) % LOOP : 3;
+    const leave = (from) => clamp((time - from) / 0.85) ** 3;
     const wide = halfW > halfH;
     const open = beat >= 1 && beat <= 3;
     const focus = open ? beat - 1 : -1;
@@ -200,7 +204,7 @@ export function boxes(canvas, taken) {
       tilt: open ? 0.2 : 0.36,
       x: wide ? halfW * (open ? 0.44 : beat === 4 ? 0.46 : 0.48) : 0,
       y: wide ? -halfH * 0.1 : -halfH + free * (open ? 0.42 : 0.47),
-      size: wide ? Math.min(halfW * 0.195, halfH * 0.268) : Math.min(halfW * 0.33, free / 7.9),
+      size: wide ? Math.min(halfW * 0.175, halfH * 0.24) : Math.min(halfW * 0.33, free / 7.9),
     };
     if (open) want.size *= wide ? 1.04 : 1.18;
     if (now.x === null) Object.assign(now, { x: want.x, y: want.y, size: want.size });
@@ -214,20 +218,24 @@ export function boxes(canvas, taken) {
       item.z = damp(item.z, chosen ? 1.5 : 0, fast, dt);
       item.r = damp(item.r, chosen ? 0.42 + focus * 0.12 - 0.3 : item.twist + (open ? (i - focus) * 0.5 : 0), fast, dt);
       item.s = damp(item.s, !open || chosen ? 1 : !wide && i < focus ? 0 : 0.72, fast, dt);
-      const fall = still ? 1 : clamp((clock - 0.15 - (2 - i) * 0.32) / 0.95);
+      const land = clamp((time - 0.15 - (2 - i) * 0.32) / 0.95);
+      const air = beat === 0 ? Math.max(1 - bounce(land), leave(7.7 + i * 0.2)) : 0;
+      item.air = still ? 0 : beat === 0 ? air : damp(item.air, 0, 7, dt);
+      const far = (2.4 * halfH) / now.size + 2;
       // The chosen box comes straight towards the viewer, whichever way the stack is turned.
-      item.box.position.set(-Math.sin(now.turn) * item.z, item.home + item.y + (1 - bounce(fall)) * 9, Math.cos(now.turn) * item.z);
-      item.box.rotation.set(0, item.r + (1 - fall) * 1.2, (1 - fall) * 0.25);
+      item.box.position.set(-Math.sin(now.turn) * item.z, item.home + item.y + item.air * far, Math.cos(now.turn) * item.z);
+      item.box.rotation.set(0, item.r + item.air * 2.4, item.air * 0.3);
       item.box.scale.setScalar(item.s);
-      item.box.visible = fall > 0;
+      item.box.visible = item.air < 0.99;
     });
     // The cap lands last. It flies off when the boxes open, and comes back at the end.
-    const drop = still ? 1 : clamp((clock - 1.35) / 1.1);
-    shade.material.opacity = damp(shade.material.opacity, open ? 0 : 0.55, 6, dt) * clamp(clock * 1.5);
+    const drop = beat === 0 ? Math.max(1 - bounce(clamp((time - 1.35) / 1.1)), leave(7.4)) : 0;
+    capAir = still ? 0 : beat === 0 ? drop : damp(capAir, 0, 7, dt);
+    shade.material.opacity = damp(shade.material.opacity, open ? 0 : 0.5 * (1 - clamp(items[2].air * 2)), 8, dt);
     now.lift = damp(now.lift, open ? 9 : 0, open ? 3 : fast * 0.7, dt);
-    cap.position.set(0, items[0].home + H / 2 + items[0].y * 0 + (1 - bounce(drop)) * 8 + now.lift, 0);
-    cap.rotation.set(-0.06, 0.5 + (1 - drop) * 5 + now.lift * 0.5, 0.05);
-    cap.visible = drop > 0;
+    cap.position.set(0, items[0].home + H / 2 + capAir * ((2.4 * halfH) / now.size + 2) + now.lift, 0);
+    cap.rotation.set(-0.06, 0.5 + capAir * 6 + now.lift * 0.5, 0.05);
+    cap.visible = capAir < 0.99;
 
     const idle = still ? 0 : 1;
     group.position.set(now.x, now.y + Math.sin(clock * 1.1) * 0.06 * idle, 0);
@@ -243,9 +251,9 @@ export function tower(canvas, list) {
   const W = 1.9, H = 0.84, D = 1.3;
   const shape = new T.RoundedBoxGeometry(W, H, D, 5, 0.11);
   const group = new T.Group();
-  const colors = [['blue', '#fff'], ['white', BLUE], ['sky', '#fff']];
-  const blocks = new Map(list.map(({ id, tag }, i) => {
-    const [color, ink] = colors[(i + Math.floor(i / 4)) % 3];
+  const colors = [['white', BLUE], ['blue', '#fff'], ['sky', INK]];
+  const blocks = new Map(list.map(({ id, tag, open }, i) => {
+    const [color, ink] = open ? ['gold', INK] : colors[(i + Math.floor(i / 4)) % 3];
     const mesh = solid(shape, paint[color]);
     const words = label(tag, ink, W * 0.88, H * 0.8);
     words.position.z = D / 2 + 0.004;
@@ -254,7 +262,7 @@ export function tower(canvas, list) {
     mesh.position.set(0, 16 + i, 0);
     return [id, { mesh, inside: true, wait: 0, slot: 0, v: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, r: 0 } }];
   }));
-  const cap = makeCap(paint.white, paint.sky);
+  const cap = makeCap(paint.white);
   group.add(cap);
   let ids = list.map((s) => s.id), clock = 0, jolt = 0, spin = 0, turn = 0.5, mode = 'ask', size = null, rows = 6, lift = 9, begun = false;
 
@@ -363,4 +371,49 @@ export function caps(canvas) {
     }
   });
   for (const c of all) stage.scene.add(c.cap);
+}
+
+/* Footer: the name as eight blocks. They tumble in, then hop in a wave, again and again */
+export function sign(canvas) {
+  const looks = [['white', BLUE], ['blue', '#fff'], ['white', BLUE], ['blue', '#fff'], ['gold', INK], ['white', BLUE], ['blue', '#fff'], ['gold', INK]];
+  const shape = new T.RoundedBoxGeometry(1, 1, 1, 5, 0.12);
+  const group = new T.Group();
+  const letters = [...'Fullride'].map((letter, i) => {
+    const mesh = solid(shape, paint[looks[i][0]]);
+    for (let side = 0; side < 4; side++) {
+      const face = new T.Group();
+      const words = label(letter, looks[i][1], 0.94, 0.94, i < 4 ? '600 {}px Poppins, sans-serif' : 'italic 700 {}px Merriweather, serif', 0.98);
+      words.position.z = 0.504;
+      face.rotation.x = (side * Math.PI) / 2;
+      face.add(words);
+      mesh.add(face);
+    }
+    group.add(mesh);
+    return { mesh, lift: 0 };
+  });
+  let clock = 0;
+  const hand = { x: 9, on: false };
+  canvas.addEventListener('pointermove', (e) => { hand.on = true; hand.x = (e.offsetX / canvas.clientWidth) * 2 - 1; });
+  canvas.addEventListener('pointerleave', () => { hand.on = false; });
+  const stage = makeStage(canvas, (dt, halfW, halfH) => {
+    clock += dt;
+    const rows = halfW < halfH * 1.7 ? 2 : 1;
+    const cols = 8 / rows;
+    const size = Math.min((halfW * 1.62) / (cols * 1.1), (halfH * 2) / (rows * 1.1 + 1.5));
+    letters.forEach((item, i) => {
+      const row = Math.floor(i / cols), col = i % cols;
+      const x = (col - (cols - 1) / 2) * 1.1;
+      const land = still ? 1 : clamp((clock - 0.1 - i * 0.11) / 1.1);
+      const wave = still ? 0 : clamp((((clock + 1.4) % 5) - 0.2 - i * 0.13) / 0.95);
+      const ready = clock > 3.6 ? wave : 0;
+      const turn = ready * ready * (3 - 2 * ready);
+      item.lift = damp(item.lift, hand.on && Math.abs(hand.x * halfW - x * size) < size * 0.7 ? 0.32 : 0, 9, dt);
+      item.mesh.position.set(x, ((rows - 1) / 2 - row) * 1.1 - 0.25 + (1 - bounce(land)) * (rows * 3 + 4) + Math.sin(ready * Math.PI) * 0.85 + item.lift, Math.sin(ready * Math.PI) * (rows - 1) * 1.2);
+      item.mesh.rotation.set((1 - land) * -5 - turn * Math.PI * 2, (1 - land) * 2 + Math.sin(i * 2.1) * 0.06, 0);
+      item.mesh.visible = land > 0;
+    });
+    group.scale.setScalar(size);
+    group.rotation.set(0.2 + pointer.y * 0.12, pointer.x * 0.16, 0);
+  });
+  stage.scene.add(group);
 }
