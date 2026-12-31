@@ -1,0 +1,15 @@
+{
+  "name": "fullride",
+  "version": "0.1.0",
+  "description": "Find funded master’s scholarships that fit you. Built for students in Nigeria.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Ifeoluwa I. Areola",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "build": "node scripts/build-list.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

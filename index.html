@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f3dff">
+<title>Fullride: find a master’s that’s fully paid</title>
+<meta name="description" content="Answer seven quick questions and see which fully funded master’s scholarships fit you, with real dates from official pages. Free for Nigerian students, with no login.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/merriweather-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/boot.js"></script>
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/menu.js"></script>
+<script type="module" src="js/motion.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="./" aria-label="Fullride home"><span class="mark"><img src="assets/mark.svg" alt="" width="64" height="85"></span><span class="name">Full<em>ride</em></span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="sr">Menu</span><i></i><i></i></button>
+  <nav id="menu" aria-label="Main">
+    <ul>
+      <li><a href="all.html">All scholarships</a></li>
+      <li><a href="about.html">How we check</a></li>
+      <li class="only-menu"><a href="./#match">Find my match</a></li>
+    </ul>
+  </nav>
+  <a class="btn white small" href="./#match">Find my match</a>
+</header>
+<main id="main">
+  <section class="story" id="story" data-beat="0">
+    <div class="screen">
+      <canvas id="stack" aria-hidden="true"></canvas>
+      <img class="flat" src="assets/mark.svg" alt="" width="64" height="85">
+      <div class="beat b0">
+        <h1>Get your master’s <em>fully paid</em></h1>
+        <p>Answer seven questions. See which of 22 real scholarships you can go for.</p>
+        <a class="btn white" href="#match">Find my match</a>
+      </div>
+      <div class="beat b1">
+        <h2><em>Tuition</em></h2>
+        <p>Gates Cambridge covers the full cost of your course.</p>
+      </div>
+      <div class="beat b2">
+        <h2><em>£23,152</em></h2>
+        <p>A year to live on, from the same scholarship.</p>
+      </div>
+      <div class="beat b3">
+        <h2><em>Flights</em></h2>
+        <p>PTDF pays for your ticket, tuition and living costs.</p>
+      </div>
+      <div class="beat b4">
+        <h2>That’s a <em>full ride</em></h2>
+        <p>Now find the ones you can win.</p>
+        <a class="btn blue" href="#match">Find my match</a>
+      </div>
+      <p class="next" id="next"></p>
+    </div>
+  </section>
+  <noscript><p class="wrap note">The matcher needs JavaScript. You can still read <a href="all.html">every scholarship</a> without it.</p></noscript>
+
+  <form id="match" class="quiz" data-step="ask" autocomplete="off" aria-labelledby="q-h">
+    <h2 class="sr" id="q-h">Find your match</h2>
+    <div class="quiz-in">
+      <div class="quiz-3d" id="quiz-3d">
+        <canvas id="tower" aria-hidden="true"></canvas>
+        <p class="tally" aria-hidden="true"><b id="left">22</b><span>still possible<small id="change">Each block is a real scholarship</small></span></p>
+        <p class="sr" role="status" id="live"></p>
+      </div>
+      <div class="ask">
+        <p class="count"><span id="progress">1 of 7</span><span id="track" class="track" aria-hidden="true"></span></p>
+        <div id="questions" class="questions"></div>
+        <div class="bar"><button class="text" type="button" id="back">Back</button><button class="text" type="button" id="skip">Skip</button></div>
+      </div>
+    </div>
+  </form>
+
+  <section id="result" class="result" tabindex="-1" aria-labelledby="result-h" hidden>
+    <div class="result-top">
+      <div class="result-in">
+        <h2 id="result-h"></h2>
+        <p id="result-p"></p>
+        <div class="actions">
+          <a class="btn white" id="share" target="_blank" rel="noopener noreferrer" href="https://wa.me/">Send to WhatsApp</a>
+          <button class="text" type="button" id="edit">Change my answers</button>
+        </div>
+      </div>
+      <div class="result-3d" id="result-3d"></div>
+    </div>
+    <div class="wrap" id="groups"></div>
+  </section>
+
+  <section class="trust wrap">
+    <h2 class="fill">A real scholarship never sells you a slot. <em>So don’t pay for one.</em> We read the official pages, checked the dates, and left out what we couldn’t confirm.</h2>
+    <div class="trust-go rise">
+      <a class="btn blue" href="about.html">How we check</a>
+      <a class="text" href="all.html">Read all 22</a>
+    </div>
+  </section>
+
+  <section class="day">
+    <canvas id="caps" aria-hidden="true"></canvas>
+    <div class="day-in">
+      <h2>Picture <em>the day</em></h2>
+      <a class="btn white" href="#match">Find my match</a>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <a class="brand" href="./" aria-label="Fullride home"><span class="mark"><img src="assets/mark.svg" alt="" width="64" height="85"></span><span class="name">Full<em>ride</em></span></a>
+  <p>Fullride is a free guide, not an offer. Only the official page can confirm the rules and dates.</p>
+  <p class="foot-links"><a href="about.html#privacy">Privacy</a> <a href="mailto:areolaiifeoluwa@gmail.com">Report a mistake</a></p>
+</footer>
+</body>
+</html>

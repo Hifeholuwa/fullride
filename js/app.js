@@ -1,0 +1,249 @@
+// The home page: the story, the questions and the results.
+import { SCHOLARSHIPS } from './data.js';
+import { QUESTIONS, check, match, today, niceDate, calendar } from './match.js';
+import { pinned, reveal } from './motion.js';
+
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+const moving = root.classList.contains('motion');
+const quiz = $('match');
+const result = $('result');
+const answers = {};
+let current = 0;
+let job = 0;
+let tower = null;
+
+const wait = (ms) => new Promise((done) => setTimeout(done, moving ? ms : 0));
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) name in node ? (node[name] = value) : node.setAttribute(name, value);
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
+
+/* The nearest real deadline, shown in the hero */
+const nearest = match(SCHOLARSHIPS, {}, today()).find((row) => row.when.state === 'open');
+if (nearest) {
+  const { item, when } = nearest;
+  $('next').append(el('b', {}, item.name), ` closes ${when.days === 0 ? 'today' : when.days === 1 ? 'tomorrow' : `in ${when.days} days`}`);
+}
+
+/* Questions */
+QUESTIONS.forEach((q, index) => {
+  const card = el('fieldset', { tabIndex: -1 }, el('legend', {}, el('span', {}, q.title), q.hint ? el('small', {}, q.hint) : null));
+  const options = el('div', { className: 'opts' });
+  q.options.forEach(([value, text], n) => {
+    const input = el('input', { type: 'radio', name: q.id, value });
+    const label = el('label', {}, input, el('span', {}, text));
+    label.style.setProperty('--n', n);
+    // A click also fires when the same answer is picked again after going back.
+    input.addEventListener('click', () => choose(index, value));
+    input.addEventListener('change', () => { if (answers[q.id] !== value) record(index, value); });
+    options.append(label);
+  });
+  card.append(options);
+  $('questions').append(card);
+  $('track').append(el('i'));
+});
+const cards = [...$('questions').children];
+const possible = () => SCHOLARSHIPS.filter((s) => check(s, answers).verdict !== 'no').map((s) => s.id);
+
+function count(node, to) {
+  const from = Number(node.textContent) || 0;
+  if (!moving || from === to) { node.textContent = to; return; }
+  const start = performance.now();
+  const run = (node.run = Symbol('count'));
+  const step = (now) => {
+    if (node.run !== run) return;
+    const t = Math.min(1, (now - start) / 700);
+    node.textContent = Math.round(from + (to - from) * (1 - (1 - t) ** 3));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function show(index) {
+  current = Math.max(0, Math.min(QUESTIONS.length - 1, index));
+  cards.forEach((card, i) => {
+    card.dataset.at = i < current ? 'past' : i > current ? 'next' : 'now';
+    card.inert = i !== current;
+  });
+  update();
+}
+function update() {
+  $('progress').textContent = `${current + 1} of ${QUESTIONS.length}`;
+  $('back').disabled = current === 0;
+  $('skip').textContent = current === QUESTIONS.length - 1 ? 'See my matches' : answers[QUESTIONS[current].id] ? 'Next' : 'Skip';
+  [...$('track').children].forEach((dot, i) => {
+    dot.toggleAttribute('data-done', Boolean(answers[QUESTIONS[i].id]));
+    dot.toggleAttribute('data-now', i === current);
+  });
+}
+function go(index) {
+  show(index);
+  cards[current].focus({ preventScroll: true });
+}
+
+function record(index, value) {
+  const before = possible().length;
+  answers[QUESTIONS[index].id] = value;
+  const ids = possible();
+  update();
+  count($('left'), ids.length);
+  $('live').textContent = `${ids.length} scholarships still possible.`;
+  const lost = before - ids.length;
+  $('change').textContent = lost > 0 ? `${lost} can’t work for you` : lost < 0 ? `${-lost} came back` : 'All still standing';
+  if (lost) tower?.keep(ids);
+  else tower?.nudge();
+}
+
+async function choose(index, value) {
+  record(index, value);
+  const mine = ++job;
+  await wait(1350);
+  if (mine !== job || index !== current) return;
+  if (index === QUESTIONS.length - 1) finish();
+  else go(index + 1);
+}
+$('questions').addEventListener('keydown', (event) => {
+  if (event.key.startsWith('Arrow')) setTimeout(() => job++, 0); // browsing with the keyboard should not move on
+  if (event.key === 'Enter') { event.preventDefault(); next(); }
+});
+function next() {
+  job++;
+  if (current === QUESTIONS.length - 1) finish();
+  else go(current + 1);
+}
+$('skip').addEventListener('click', next);
+$('back').addEventListener('click', () => { job++; go(current - 1); });
+quiz.addEventListener('submit', (event) => event.preventDefault());
+
+/* Results */
+const GROUPS = {
+  open: ['Apply', 'now', 'Nearest closing date first.'],
+  soon: ['Opening', 'soon', 'Get your papers ready.'],
+  varies: ['Check', 'the dates', 'Each course sets its own.'],
+  next: ['Next', 'round', 'Closed for now. Use the time to prepare.'],
+};
+
+function dateLine({ when }) {
+  if (when.state === 'open') return ['Closes', niceDate(when.window.close), when.days, when.days === 0 ? 'last day' : when.days === 1 ? 'day left' : 'days left'];
+  if (when.state === 'soon') return [when.window.expected ? 'Usually opens' : 'Opens', niceDate(when.window.open), when.days, when.window.expected && when.days === 0 ? 'check now' : when.days === 1 ? 'day to go' : 'days to go'];
+  return null;
+}
+
+function card(row) {
+  const { item, verdict, reasons, when } = row;
+  const line = dateLine(row);
+  const list = el('ul', { className: 'ticks' });
+  for (const r of reasons) list.append(el('li', { className: 'look' }, r.text));
+  for (const text of item.also) list.append(el('li', {}, text));
+  const note = when.window?.note ?? (when.state === 'varies' ? item.varies : when.state === 'next' ? item.next ?? 'This round has closed. Check the official page for the next one.' : null);
+  const node = el('li', { className: 'card' },
+    el('div', { className: 'card-top' },
+      line ? el('p', { className: 'days' }, el('b', {}, String(line[2])), el('span', {}, line[3], el('small', {}, `${line[0]} ${line[1]}`)))
+        : el('p', { className: 'days' }, el('span', {}, when.state === 'varies' ? 'Dates vary' : 'Next round')),
+      el('span', { className: 'fit' }, verdict === 'fit' ? 'Fits so far' : 'Look closer')),
+    el('h4', {}, item.name),
+    el('p', { className: 'to' }, item.to),
+    el('p', {}, `${item.covers}.`),
+    el('p', { className: 'first' }, el('b', {}, 'Do this first'), item.first),
+    note && el('p', { className: 'fine' }, note),
+    item.source === 'search' && el('p', { className: 'fine' }, 'We couldn’t open this official page ourselves, so check it twice.'),
+    el('details', {}, el('summary', {}, 'What you need'), list),
+    el('div', { className: 'go' }, el('a', { className: 'btn', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, 'Official page', el('span', { className: 'sr' }, ` for ${item.name}, opens in a new tab`)),
+      when.window && el('button', { className: 'text', type: 'button', onclick: () => save(item, when.window) }, 'Add to calendar')));
+  node.dataset.verdict = verdict;
+  node.dataset.state = when.state;
+  return node;
+}
+
+function save(item, window) {
+  const url = URL.createObjectURL(new Blob([calendar(item, window)], { type: 'text/calendar' }));
+  el('a', { href: url, download: `${item.id}.ics` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function render() {
+  const rows = match(SCHOLARSHIPS, answers, today());
+  const good = rows.filter((r) => r.verdict !== 'no');
+  const open = good.filter((r) => r.when.state === 'open');
+  const later = good.length - open.length;
+  const more = later ? ` ${later} more ${later === 1 ? 'is' : 'are'} worth planning for.` : '';
+  if (open.length) {
+    $('result-h').replaceChildren(el('b', {}, String(open.length)), ' open to you now');
+    $('result-p').textContent = `The first one closes on ${niceDate(open[0].when.window.close)}.${more}`;
+  } else if (later) {
+    $('result-h').replaceChildren(el('b', {}, String(later)), ' to plan for');
+    $('result-p').textContent = 'None of them is open today, so you have time to prepare well.';
+  } else {
+    $('result-h').replaceChildren('Nothing fits ', el('em', {}, 'yet'));
+    $('result-p').textContent = 'See what’s in the way below, and what you can still change.';
+  }
+  const body = $('groups');
+  body.replaceChildren();
+  for (const [state, [first, loud, text]] of Object.entries(GROUPS)) {
+    const some = good.filter((r) => r.when.state === state);
+    if (some.length) body.append(el('section', {}, el('div', { className: 'group-top rise' }, el('h3', {}, `${first} `, el('em', {}, loud)), el('p', {}, text)), el('ul', { className: 'cards' }, ...some.map(card))));
+  }
+  const out = rows.filter((r) => r.verdict === 'no').sort((a, b) => b.later - a.later);
+  if (out.length) {
+    body.append(el('details', { className: 'outs rise', open: good.length === 0 }, el('summary', {}, `${out.length} that don’t fit, and why`),
+      el('ul', {}, ...out.map((r) => el('li', {}, el('b', {}, r.item.name), el('span', { className: r.later ? 'later' : '' }, r.later ? 'Not yet' : 'Not for you'), el('p', {}, `${r.reasons.filter((x) => x.kind === 'no').map((x) => x.text).join('. ')}.`))))));
+  }
+  const link = location.protocol === 'https:' ? `\n\nFind yours: ${location.origin}${location.pathname}` : '';
+  const lines = good.filter((r) => r.when.state !== 'next').slice(0, 8).map((r) => { const d = dateLine(r); return `- ${r.item.name}${d ? ` (${d[0].toLowerCase()} ${d[1]})` : ''}\n  ${r.item.url}`; });
+  $('share').href = `https://wa.me/?text=${encodeURIComponent(`Master’s scholarships to check:\n${lines.join('\n')}\n\nConfirm every date on the official page. Nobody sells a real scholarship.${link}`)}`;
+  $('share').hidden = lines.length === 0;
+  reveal(body.querySelectorAll('.rise, .card'));
+}
+
+async function finish() {
+  const mine = ++job;
+  quiz.dataset.step = 'work';
+  tower?.spin();
+  await wait(1900);
+  if (mine !== job) return;
+  render();
+  $('result-3d').append($('tower'));
+  quiz.hidden = true;
+  result.hidden = false;
+  tower?.mode('done');
+  result.scrollIntoView({ block: 'start', behavior: 'instant' });
+  result.focus({ preventScroll: true });
+}
+$('edit').addEventListener('click', () => {
+  job++;
+  result.hidden = true;
+  quiz.hidden = false;
+  quiz.dataset.step = 'ask';
+  $('quiz-3d').prepend($('tower'));
+  tower?.mode('ask');
+  show(0);
+  quiz.scrollIntoView({ block: 'start', behavior: 'instant' });
+  cards[0].focus({ preventScroll: true });
+});
+show(0);
+
+/* 3D. If a device can't draw it, the page keeps its flat logo and everything still works. */
+try {
+  const three = await import('./scene.js');
+  await document.fonts.load('600 40px Poppins');
+  const beats = [...document.querySelectorAll('.beat')];
+  // How much of the screen the words use, from the top, as a share of its height.
+  const taken = (beat) => (beats[beat].offsetTop + beats[beat].offsetHeight) / $('stack').clientHeight;
+  const stack = three.boxes($('stack'), taken);
+  root.classList.add('has-3d');
+  if (moving) pinned($('story'), 5, (beat) => stack.set(beat));
+  // The other two scenes are built only when the visitor gets near them.
+  const near = (node, build) => new IntersectionObserver((entries, watch) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    watch.disconnect();
+    build();
+  }, { rootMargin: '900px' }).observe(node);
+  near($('quiz-3d'), () => { tower = three.tower($('tower'), SCHOLARSHIPS); tower.keep(possible()); });
+  near($('caps'), () => three.caps($('caps')));
+} catch {
+  root.classList.add('no-3d');
+  if (moving) pinned($('story'), 5, () => {});
+}

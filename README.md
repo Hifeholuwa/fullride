@@ -1,0 +1,52 @@
+# Fullride
+
+A “full ride” pays for everything: tuition, living costs and flights. That’s what the three boxes in the logo stand for.
+
+Find a funded master’s that fits you. Seven quick questions, 22 scholarships, and a clear reason for every match.
+
+Fullride is a free, open-source website for students and graduates in Nigeria. There’s no login, no tracking and nothing to pay.
+
+## The problem
+
+Good information about scholarships is scattered, and many lists are out of date. People spend weeks on awards they could never win, or miss a date that applies only to Nigerians. Others pay strangers for a “guaranteed slot” that doesn’t exist.
+
+## What it does
+
+- Asks about your degree, age, work, NYSC, field and where you’d like to go.
+- Rules out scholarships whose fixed rules you don’t meet, and tells you why.
+- Sorts the rest by closing date, with the first thing to do for each one.
+- Links to the official page and saves the date to your calendar.
+
+It never says you’ll win. A match only means nothing you told it rules you out.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer. There is nothing to install.
+
+```
+npm start      # opens on http://localhost:4174
+npm test       # checks the rules, the dates and the privacy promise
+npm run build  # rewrites the list in all.html after you edit js/data.js
+```
+
+The website is plain HTML, CSS and JavaScript, so any static host can serve it.
+
+## Where things are
+
+| File | What it holds |
+| --- | --- |
+| `js/data.js` | The scholarships: rules, dates and official links |
+| `js/match.js` | The matching rules, with no page code |
+| `js/app.js` | The questions and results |
+| `js/scene.js` | The 3D scenes |
+| `js/motion.js` | Scroll movement |
+| `js/vendor/three.js` | The parts of [three.js](https://threejs.org) 0.188 we use, bundled |
+| `docs/SOURCES.md` | Where each fact came from |
+
+## Help out
+
+The most useful thing you can do is correct a date. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+Code: [MIT](LICENSE). Fonts: Poppins and Merriweather, both under the SIL Open Font License (see `assets/fonts`). 3D: three.js, MIT (see `js/vendor`). Scholarship names belong to their owners. Fullride isn’t linked to any of them.

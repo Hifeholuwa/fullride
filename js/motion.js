@@ -1,0 +1,51 @@
+// Scroll movement. Decoration only: the page can be read without it.
+const root = document.documentElement;
+const moving = root.classList.contains('motion');
+
+/** A section that stays put while scrolling moves it through its beats. Each beat holds. */
+export function pinned(section, count, change) {
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const { top, height } = section.getBoundingClientRect();
+    const p = Math.max(0, Math.min(0.999, -top / (height - innerHeight)));
+    const beat = String(Math.floor(p * count));
+    if (section.dataset.beat === beat) return;
+    section.dataset.beat = beat;
+    change(Number(beat));
+  };
+  addEventListener('scroll', () => {
+    if (!queued) requestAnimationFrame(update);
+    queued = true;
+  }, { passive: true });
+  addEventListener('resize', update);
+  section.classList.add('live');
+  update();
+}
+
+const watch = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    watch.unobserve(target);
+    target.classList.add('in');
+  }
+}, { rootMargin: '0px 0px -8% 0px' });
+
+/** Bring elements in as they scroll into view. */
+export function reveal(nodes) {
+  if (moving) for (const node of nodes) watch.observe(node);
+}
+
+// The big promise fills in word by word as it is read.
+for (const line of moving ? document.querySelectorAll('.fill') : []) {
+  for (const node of [...line.childNodes]) {
+    const host = node.nodeType === Node.TEXT_NODE ? node : node.firstChild;
+    host.replaceWith(...host.data.split(/(\s+)/).map((part) => {
+      if (!part.trim()) return part;
+      const word = document.createElement('span');
+      word.textContent = part;
+      return word;
+    }));
+  }
+}
+reveal(document.querySelectorAll('.rise'));
