@@ -22,26 +22,26 @@
     "asked": true
   },
   "oxford": {
-    "missed": 2,
+    "missed": 3,
     "why": "the page came back almost empty"
   },
   "clarendon": {
-    "missed": 2,
+    "missed": 3,
     "why": "the page answered 403"
   },
   "glocal": {
-    "missed": 2,
+    "missed": 3,
     "why": "fetch failed"
   },
   "imsiss": {
-    "missed": 2,
+    "missed": 3,
     "why": "fetch failed"
   },
   "erasmus": {
     "print": "a7e7fff49322d291"
   },
   "daad": {
-    "missed": 2,
+    "missed": 3,
     "why": "fetch failed"
   },
   "chevening": {
@@ -60,7 +60,7 @@
     "print": "f38b6f799f239467"
   },
   "edinburgh": {
-    "missed": 2,
+    "missed": 3,
     "why": "the page answered 403"
   },
   "knight": {
@@ -70,6 +70,8 @@
     "print": "8a1c05c9f7edbd9b"
   },
   "hungary": {
-    "print": "d2b13f9c34e9776e"
+    "print": "d2b13f9c34e9776e",
+    "missed": 1,
+    "why": "the page came back almost empty"
   }
 }
