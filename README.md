@@ -38,6 +38,7 @@ The website is plain HTML, CSS and JavaScript, so any static host can serve it.
 | `js/data.js` | The scholarships: rules, dates and official links |
 | `js/match.js` | The matching rules, with no page code |
 | `js/app.js` | The questions and results |
+| `js/demo.js` | The demo that plays before the test |
 | `js/scene.js` | The 3D scenes |
 | `js/footer.js` | The animated name at the bottom |
 | `js/motion.js` | Scroll movement |

@@ -71,6 +71,32 @@
     </div>
   </section>
 
+  <section class="demo" id="demo" aria-labelledby="demo-h">
+    <div class="demo-in">
+      <div class="demo-say">
+        <h2 id="demo-h">Watch it <em>work</em></h2>
+        <ol id="demo-steps">
+          <li>Tap an answer</li>
+          <li>Wrong fits fly out</li>
+          <li>Apply to what’s left</li>
+        </ol>
+        <div class="demo-go">
+          <a class="btn blue" href="#match">Now try yours</a>
+          <button class="text" type="button" id="demo-pause" hidden>Pause</button>
+        </div>
+      </div>
+      <div class="quiz demo-screen rise" id="demo-screen" data-tone="deep" aria-hidden="true">
+        <div class="wash" id="demo-wash"></div>
+        <div class="demo-grid">
+          <div class="demo-ask" id="demo-ask"></div>
+          <div class="quiz-3d"><canvas id="demo-3d"></canvas><p class="tally"><b id="demo-left">22</b><span id="demo-said">scholarships</span></p></div>
+        </div>
+        <span class="demo-tag">Example</span>
+        <span class="demo-hand" id="demo-hand"><i></i></span>
+      </div>
+    </div>
+  </section>
+
   <form id="match" class="quiz" data-step="ask" data-tone="deep" autocomplete="off" aria-labelledby="q-h">
     <h2 class="sr" id="q-h">Find your match</h2>
     <div class="wash" id="wash"></div>

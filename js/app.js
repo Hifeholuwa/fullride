@@ -2,6 +2,7 @@
 import { SCHOLARSHIPS } from './data.js';
 import { QUESTIONS, check, match, today, niceDate, calendar } from './match.js';
 import { pinned, reveal } from './motion.js';
+import { demo } from './demo.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -279,6 +280,7 @@ try {
     build();
   }, { rootMargin: '900px' }).observe(node);
   near($('wheel'), () => { wheel = three.wheel($('wheel'), parade.map((r) => r.item), caption); });
+  near($('demo-screen'), () => demo(three.orbit));
   near($('quiz-3d'), () => {
     tower = three.orbit($('tower'), SCHOLARSHIPS);
     tower.ink(NUMBER[quiz.dataset.tone]);
@@ -289,4 +291,5 @@ try {
 } catch {
   root.classList.add('no-3d');
   if (moving) pinned($('story'), 5, () => {});
+  demo();
 }
