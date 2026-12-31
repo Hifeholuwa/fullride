@@ -49,3 +49,22 @@ for (const line of moving ? document.querySelectorAll('.fill') : []) {
   }
 }
 reveal(document.querySelectorAll('.rise'));
+
+// Why we built it: the official websites scatter, then gather into one stack.
+const gap = document.getElementById('gap');
+if (gap && moving) {
+  const sites = [...document.querySelectorAll('#sites li')];
+  sites.forEach((site, i) => {
+    site.style.setProperty('--n', i);
+    site.style.setProperty('--tilt', `${((i * 37) % 9) - 4}deg`);
+    site.style.setProperty('--fx', `${((i * 53) % 240) - 120}px`);
+  });
+  const aim = () => {
+    const list = sites[0].parentElement;
+    for (const site of sites) {
+      site.style.setProperty('--x', `${list.offsetWidth / 2 - site.offsetLeft - site.offsetWidth / 2}px`);
+      site.style.setProperty('--y', `${list.offsetHeight / 2 - site.offsetTop - site.offsetHeight / 2}px`);
+    }
+  };
+  pinned(gap, 4, aim);
+}

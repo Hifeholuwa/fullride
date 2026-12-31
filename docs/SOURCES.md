@@ -50,3 +50,14 @@ We used their official text as shown in search results. The website tells people
 - **Global Korea Scholarship and Pan African University:** no confirmed 2027 call.
 - **Fulbright Foreign Student (Nigeria):** reported to be for PhD students.
 - **VLIR-UOS (Belgium):** we couldn’t find Nigeria among its countries.
+
+## Why we built it
+
+Allegations in these reports are not findings of guilt.
+
+| Claim | Source |
+| --- | --- |
+| A school owner in Uyo was arrested over fake foreign scholarships, and one woman said she paid ₦3 million | [Premium Times, 2025](https://www.premiumtimesng.com/news/more-news/830484-efcc-arrests-school-owner-for-alleged-visa-scholarship-fraud.html) |
+| The NDDC warned of fraudsters asking for money for scholarships that don't exist | [Peoples Gazette, 2025](https://gazettengr.com/nddc-warns-nigerians-against-scammers-offering-fake-scholarships/) |
+| Of 250 students and graduates, about 75% wanted to apply and nearly two-thirds lacked the confidence and knowledge to finish | [The Guardian Nigeria, April 2026](https://guardian.ng/news/nigerians-losing-scholarship-opportunities-to-systemic-barriers-expert/) |
+| 21 official websites for 22 scholarships | Counted from our own list. A test checks it. |

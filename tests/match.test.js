@@ -121,3 +121,14 @@ test('pages keep the privacy promise', () => {
   const code = ['app', 'boot', 'data', 'demo', 'footer', 'match', 'menu', 'motion', 'scene', 'updates'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('');
   assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|document\.cookie/);
 });
+
+test('the “why” section counts the real official websites', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const { SCHOLARSHIPS: list } = await import('../js/data.js');
+  const hosts = new Set(list.map((s) => new URL(s.url).hostname.replace(/^www\d?\./, '')));
+  const shown = [...html.match(/id="sites">(.*?)<\/ul>/s)[1].matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
+  assert.deepEqual(new Set(shown), hosts);
+  assert.match(html, new RegExp(`<em>${hosts.size} websites</em>`));
+  assert.match(html, new RegExp(`check ${list.length} scholarships`));
+});
