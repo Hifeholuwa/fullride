@@ -241,6 +241,7 @@ summary::after { content: "+"; font-size: 1.7rem; font-weight: 400; line-height:
   .screen { padding: 112px var(--gut) 24px; text-align: center; }
   .live .screen { align-items: start; }
   .story:not(.live) .b1 { margin-top: 58svh; }
+  .live[data-beat="0"] #stack { mask-image: linear-gradient(transparent var(--edge, 50%), #000 calc(var(--edge, 50%) + 5%)); }
   .live .beat, .live .beat:not(.b0) { max-width: none; justify-self: center; }
   .beat { margin-inline: auto; }
   .beat h1 { font-size: min(12.4vw, 6.8svh, 5rem); }

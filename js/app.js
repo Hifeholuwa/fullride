@@ -225,6 +225,10 @@ try {
   const beats = [...document.querySelectorAll('.beat')];
   // How much of the screen the words use, from the top, as a share of its height.
   const taken = (beat) => (beats[beat].offsetTop + beats[beat].offsetHeight) / $('stack').clientHeight;
+  // On phones the falling boxes appear just below the button, never behind the words.
+  const edge = () => $('stack').style.setProperty('--edge', `${(taken(0) * 100).toFixed(1)}%`);
+  edge();
+  addEventListener('resize', edge);
   const stack = three.boxes($('stack'), taken);
   root.classList.add('has-3d');
   if (moving) pinned($('story'), 5, (beat) => stack.set(beat));

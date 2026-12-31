@@ -162,6 +162,60 @@ function makeStage(canvas, update) {
 const pointer = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { pointer.x = e.clientX / innerWidth - 0.5; pointer.y = e.clientY / innerHeight - 0.5; } }, { passive: true });
 
+/* The ground under the stack: hundreds of small blocks.
+   Each landing sends a ring across them, and a hand passing over lifts them. */
+function field(wide) {
+  const STEP = 0.56, REACH = wide ? 15 : 9.5, SPEED = 6.4;
+  const spots = [];
+  const n = Math.ceil(REACH / STEP);
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const x = i * STEP, z = j * STEP, d = Math.hypot(x, z);
+    if (d < REACH) spots.push({ x, z, d, edge: 1 - (d / REACH) ** 2, near: 0 });
+  }
+  const mesh = new T.InstancedMesh(new T.RoundedBoxGeometry(1, 1, 1, 1, 0.14), new T.MeshStandardMaterial({ roughness: 0.32, envMapIntensity: 0.55 }), spots.length);
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  const rest = new T.Color('#2450ff'), high = new T.Color('#9db4ff'), top = new T.Color('#ffc400');
+  spots.forEach((_, i) => mesh.setColorAt(i, rest));
+  const m = mesh.instanceMatrix.array, c = mesh.instanceColor.array;
+  const ring = (gap, width) => Math.exp(-((gap / width) ** 2));
+  const taps = [];
+  let show = 0;
+  return {
+    mesh,
+    tap(x, z) { taps.push({ x, z, age: 0 }); if (taps.length > 4) taps.shift(); },
+    /** `hits` are the moments a box touches down. `calm` keeps the ground low behind the words. */
+    update(dt, clock, time, on, hits, pull, hand, calm) {
+      show = damp(show, on ? 1 : 0, still ? 50 : on ? 2.2 : 7, dt);
+      mesh.visible = show > 0.01;
+      if (!mesh.visible) return;
+      for (const t of taps) t.age += dt;
+      while (taps[0]?.age > 3) taps.shift();
+      for (let i = 0; i < spots.length; i++) {
+        const s = spots[i];
+        let h = 0.1 + 0.09 * Math.sin(s.x * 0.55 + clock * 0.9) * Math.cos(s.z * 0.5 - clock * 0.7);
+        for (const [at, power] of hits) {
+          const age = time - at;
+          if (age > 0 && age < 3.4) h += power * ring(s.d - 1.2 - age * SPEED, 0.85) * Math.exp(-age * 0.75);
+        }
+        // Just before the stack flies off, a ring runs back in and lifts it.
+        const before = pull - time;
+        if (before > 0 && before < 1.7) h += 0.85 * ring(s.d - 1.2 - before * SPEED, 0.9) * (1 - before / 1.7);
+        for (const t of taps) h += 0.8 * ring(Math.hypot(s.x - t.x, s.z - t.z) - t.age * SPEED, 0.7) * Math.exp(-t.age * 1.3);
+        s.near = damp(s.near, hand ? ring(Math.hypot(s.x - hand.x, s.z - hand.z), 1.5) : 0, hand ? 9 : 3, dt);
+        h = (h + s.near * 0.6) * s.edge * calm(s);
+        const size = show * (0.1 + 0.1 * s.edge + 0.3 * clamp(h * 1.5)), tall = show * (0.06 + h * 1.25);
+        const k = i * 16;
+        m[k] = m[k + 10] = size; m[k + 5] = tall; m[k + 15] = 1;
+        m[k + 12] = s.x; m[k + 13] = tall / 2; m[k + 14] = s.z;
+        const a = clamp((h - 0.08) * 2.2), b = clamp((h - 0.5) * 14), q = i * 3;
+        for (const [o, key] of ['r', 'g', 'b'].entries()) { const v = rest[key] + (high[key] - rest[key]) * a; c[q + o] = v + (top[key] - v) * b; }
+      }
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    },
+  };
+}
+
 /* Scene 1: three boxes fall into a stack, then open up one by one */
 export function boxes(canvas, taken) {
   const W = 3, H = 1.36, GAP = 0.05;
@@ -184,6 +238,25 @@ export function boxes(canvas, taken) {
   const shade = shadow(7.5);
   shade.position.y = -2.35;
   group.add(shade);
+  const ground = field(innerWidth >= 700);
+  ground.mesh.position.y = -2.42;
+  group.add(ground.mesh);
+  // Where the mouse or finger points on the ground, in the ground's own space.
+  let hand = null, view = [1, 1];
+  const find = (e) => {
+    const box = canvas.getBoundingClientRect();
+    const [halfW, halfH] = view;
+    const eye = group.worldToLocal(new T.Vector3(0, 0, 16));
+    const far = group.worldToLocal(new T.Vector3(((e.clientX - box.left) / box.width * 2 - 1) * halfW, (1 - (e.clientY - box.top) / box.height * 2) * halfH, 0)).sub(eye);
+    const t = (-2.4 - eye.y) / far.y;
+    return beat === 0 && t > 0 ? { x: eye.x + far.x * t, z: eye.z + far.z * t } : null;
+  };
+  const area = canvas.parentElement;
+  if (!still) {
+    area.addEventListener('pointermove', (e) => { hand = find(e); }, { passive: true });
+    area.addEventListener('pointerdown', (e) => { const p = find(e); if (p) ground.tap(p.x, p.z); }, { passive: true });
+    for (const end of ['pointerleave', 'pointercancel']) area.addEventListener(end, () => { hand = null; });
+  }
   const now = { turn: -1.4, tilt: 0.3, x: null, y: 0, size: null, lift: 0 };
   // On the first screen the stack builds, rests, flies apart and builds again.
   const LOOP = 9.5;
@@ -191,6 +264,7 @@ export function boxes(canvas, taken) {
 
   const stage = makeStage(canvas, (dt, halfW, halfH) => {
     clock += dt;
+    view = [halfW, halfH];
     time = beat === 0 ? (time + dt) % LOOP : 3;
     const leave = (from) => clamp((time - from) / 0.85) ** 3;
     const wide = halfW > halfH;
@@ -241,6 +315,13 @@ export function boxes(canvas, taken) {
     group.position.set(now.x, now.y + Math.sin(clock * 1.1) * 0.06 * idle, 0);
     group.rotation.set(now.tilt + pointer.y * 0.22, now.turn + pointer.x * 0.5 + Math.sin(clock * 0.45) * 0.1 * idle, 0);
     group.scale.setScalar(now.size);
+
+    const sin = Math.sin(group.rotation.y), cos = Math.cos(group.rotation.y);
+    const calm = wide
+      ? (s) => 0.12 + 0.88 * clamp(((now.x + (s.x * cos + s.z * sin) * now.size) / halfW + 0.3) * 2.6)
+      : (s) => 0.12 + 0.88 * clamp((s.z * cos - s.x * sin + 6) / 4);
+    const ages = still ? 1.75 : time;
+    ground.update(dt, clock, ages, beat === 0 || beat === 4, beat === 0 ? [[0.5, 0.75], [0.82, 0.8], [1.14, 0.95], [1.76, 0.6], [4.6, 0.5]] : [], beat === 0 && !still ? 7.55 : 0, hand, calm);
   });
   stage.scene.add(group);
   return { set(next) { if (next !== beat) { beat = next; wake(); } } };
