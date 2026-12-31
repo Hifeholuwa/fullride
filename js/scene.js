@@ -208,7 +208,7 @@ function field(wide) {
         const k = i * 16;
         m[k] = m[k + 10] = size; m[k + 5] = tall; m[k + 15] = 1;
         m[k + 12] = s.x; m[k + 13] = tall / 2; m[k + 14] = s.z;
-        const a = clamp((h - 0.08) * 2.2), b = clamp((h - 0.5) * 14), q = i * 3;
+        const a = clamp((h - 0.08) * 2.2), b = clamp((h - 0.5) * 40), q = i * 3;
         for (const [o, key] of ['r', 'g', 'b'].entries()) { const v = rest[key] + (high[key] - rest[key]) * a; c[q + o] = v + (top[key] - v) * b; }
       }
       mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
@@ -327,94 +327,177 @@ export function boxes(canvas, taken) {
   return { set(next) { if (next !== beat) { beat = next; wake(); } } };
 }
 
-/* Scene 2: every scholarship is a block. Wrong ones fall away and the rest close the gaps */
-export function tower(canvas, list) {
-  const W = 1.9, H = 0.84, D = 1.3;
-  const shape = new T.RoundedBoxGeometry(W, H, D, 5, 0.11);
+/* Scene 2: a wheel of big blocks. One scholarship at a time comes to the front */
+export function wheel(canvas, list, change) {
+  const W = 3.3, H = 2.1, D = 1.2;
+  const shape = new T.RoundedBoxGeometry(W, H, D, 6, 0.2);
+  const looks = [['blue', '#fff'], ['white', BLUE], ['deep', '#fff']];
   const group = new T.Group();
-  const colors = [['white', BLUE], ['blue', '#fff'], ['sky', INK]];
-  const blocks = new Map(list.map(({ id, tag, open }, i) => {
-    const [color, ink] = open ? ['gold', INK] : colors[(i + Math.floor(i / 4)) % 3];
+  const n = list.length;
+  const slabs = list.map(({ tag }, i) => {
+    const [color, ink] = i === n - 1 && n % 3 === 1 ? ['sky', INK] : looks[i % 3];
     const mesh = solid(shape, paint[color]);
-    const words = label(tag, ink, W * 0.88, H * 0.8);
-    words.position.z = D / 2 + 0.004;
-    mesh.add(words);
+    for (const side of [0, Math.PI]) {
+      const words = label(tag, ink, W * 0.88, H * 0.8, '600 {}px Poppins, sans-serif', 0.42);
+      words.position.z = side ? -D / 2 - 0.004 : D / 2 + 0.004;
+      words.rotation.y = side;
+      mesh.add(words);
+    }
     group.add(mesh);
-    mesh.position.set(0, 16 + i, 0);
-    return [id, { mesh, inside: true, wait: 0, slot: 0, v: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, r: 0 } }];
-  }));
-  const cap = makeCap(paint.white);
-  group.add(cap);
-  let ids = list.map((s) => s.id), clock = 0, jolt = 0, spin = 0, turn = 0.5, mode = 'ask', size = null, rows = 6, lift = 9, begun = false;
-
-  function arrange() {
-    const n = ids.length;
-    const cols = n > 11 ? 4 : n > 5 ? 3 : n > 2 ? 2 : 1;
-    rows = Math.max(1, Math.ceil(n / cols));
-    ids.forEach((id, i) => {
-      const row = Math.floor(i / cols);
-      const count = Math.min(cols, n - row * cols);
-      const block = blocks.get(id);
-      block.to = { x: ((i % cols) - (count - 1) / 2) * (W + 0.06), y: (row - (rows - 1) / 2) * (H + 0.035), r: Math.sin(i * 7.3) * 0.05 };
-      block.slot = i;
-    });
-  }
-  arrange();
+    return mesh;
+  });
+  const shade = shadow(5);
+  shade.material.opacity = 0.32;
+  group.add(shade);
+  let at = 0, place = still ? 0 : -3, clock = 0, rest = 0, hop = 0, auto = !still, held = false, grip = null;
+  const wrap = (k) => ((k % n) + n) % n;
 
   const stage = makeStage(canvas, (dt, halfW, halfH) => {
     clock += dt;
-    if (!begun) { begun = true; for (const b of blocks.values()) { b.wait = still ? 0 : 0.1 + b.slot * 0.055; b.mesh.position.set(b.to.x, 14, 0); } }
-    const fit = Math.min((halfW * 1.8) / (4.3 * W), (halfH * 1.6) / (Math.max(rows, 4) * H + 1.6));
-    size = size === null ? fit : damp(size, fit, 4, dt);
-    jolt = damp(jolt, 0, 6, dt);
-    spin = damp(spin, 0, 2.2, dt);
-    lift = damp(lift, mode === 'done' && ids.length ? 0 : 9, 4, dt);
-    turn += spin * dt;
-    for (const block of blocks.values()) {
-      const { mesh, v, spin: s, to } = block;
-      block.wait -= dt;
-      if (block.wait > 0) continue;
-      if (block.inside) {
-        const p = mesh.position;
-        const speed = still ? 50 : 7;
-        v.y = 0;
-        p.set(damp(p.x, to.x, speed, dt), damp(p.y, to.y, speed, dt), damp(p.z, 0, speed, dt));
-        mesh.rotation.set(damp(mesh.rotation.x, 0, speed, dt), damp(mesh.rotation.y, to.r, speed, dt), damp(mesh.rotation.z, 0, speed, dt));
-        mesh.visible = true;
-      } else if (mesh.visible) {
-        v.y -= 22 * dt;
-        mesh.position.set(mesh.position.x + v.x * dt, mesh.position.y + v.y * dt, mesh.position.z + v.z * dt);
-        mesh.rotation.set(mesh.rotation.x + s.x * dt, mesh.rotation.y + s.y * dt, mesh.rotation.z + s.z * dt);
-        if (mesh.position.y < -14) mesh.visible = false;
-      }
-    }
-    cap.position.set(0, (rows / 2) * (H + 0.035) + lift, 0);
-    cap.rotation.set(-0.05, 0.6 + lift * 0.6, 0.05);
-    cap.visible = lift < 8.8;
-    const idle = still ? 0 : 1;
+    if (!held && !grip) rest += dt;
+    if (auto && rest > 3) go(at + 1);
+    if (!grip) place = damp(place, at, still ? 50 : 4.5, dt);
+    hop = damp(hop, 0, 3.2, dt);
+    const wide = innerWidth >= 700;
+    const size = Math.min(halfW * (wide ? 0.3 : 0.5), halfH * 0.72) / (W * 0.62);
+    slabs.forEach((mesh, i) => {
+      let k = wrap(i - place);
+      if (k > n / 2) k -= n;
+      const far = Math.abs(k), front = Math.max(0, 1 - far);
+      mesh.visible = far < 4.6;
+      mesh.position.set(k * (W + 0.75) - Math.sign(k) * Math.min(far, 1) * 0.1, Math.sin(clock * 1.2 + i * 1.7) * 0.07 * (still ? 0 : 1) + front * 0.12 - far * 0.1, -(far ** 1.35) * 1.15);
+      // The new one turns right round as it arrives.
+      mesh.rotation.set(0.05 + front * 0.03, -k * 0.34 + front * (hop * Math.PI * 2 + pointer.x * 0.5 - 0.16), Math.sin(i * 2.3) * 0.05 * Math.min(1, far));
+      mesh.scale.setScalar(0.8 + front * 0.26);
+    });
+    shade.position.y = -H * 0.86;
     group.scale.setScalar(size);
-    group.position.set(0, -halfH * (mode === 'done' ? 0.12 : 0.03), 0);
-    group.rotation.set(0.2 + pointer.y * 0.2, -0.42 + turn - 0.5 + Math.sin(clock * 0.5) * 0.12 * idle + pointer.x * 0.5, Math.sin(clock * 38) * 0.035 * jolt);
+    group.position.y = halfH * 0.06;
+    group.rotation.x = 0.16 + pointer.y * 0.12;
   });
   stage.scene.add(group);
 
+  function go(next) {
+    hop = still ? 0 : next > at ? -1 : 1;
+    at = next;
+    rest = 0;
+    change(wrap(at));
+    wake();
+  }
+  canvas.addEventListener('pointerdown', (e) => { auto = false; grip = { x: e.clientX, from: place }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (grip) { place = grip.from - ((e.clientX - grip.x) / canvas.clientWidth) * (innerWidth < 700 ? 1.6 : 3.4); wake(); } });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!grip) return;
+    const moved = e.clientX - grip.x;
+    grip = null;
+    const box = canvas.getBoundingClientRect();
+    const side = (e.clientX - box.left) / box.width;
+    if (Math.abs(moved) < 6) { if (side < 0.33) go(at - 1); else if (side > 0.67) go(at + 1); return; }
+    const near = Math.round(place);
+    go(near === at ? at - Math.sign(moved) : near);
+  });
+  canvas.addEventListener('pointercancel', () => { grip = null; });
+  return { step(by) { auto = false; go(at + by); }, hold(on) { held = on; } };
+}
+
+/* Scene 3: every scholarship is a block in orbit around the count. Wrong ones are thrown out */
+export function orbit(canvas, list) {
+  const shape = new T.RoundedBoxGeometry(1, 1, 1, 5, 0.15);
+  const looks = ['white', 'gold', 'blue', 'sky'];
+  const group = new T.Group();
+  const blocks = new Map(list.map(({ id }, i) => {
+    const mesh = solid(shape, paint[looks[(i * 3 + Math.floor(i / 4)) % 4]]);
+    group.add(mesh);
+    return [id, { mesh, i, inside: true, wait: 0, r: 13, a: i, to: { r: 3, a: 0 }, v: null, spin: null }];
+  }));
+  const cap = makeCap(paint.deep);
+  group.add(cap);
+  let ids = list.map((s) => s.id), clock = 0, turn = 0, speed = 0.16, pull = 0, pulling = false, jolt = 0, mode = 'ask', shown = 0, drawn = '', ink = '#ffc61a', size = null, big = 0;
+
+  // The count itself stands in the middle, so blocks pass in front of it and behind it.
+  let number = null;
+  function write() {
+    const text = String(Math.round(shown));
+    if (text + ink === drawn) return;
+    drawn = text + ink;
+    if (number) { stage.scene.remove(number); number.material.map.dispose(); number.material.dispose(); number.geometry.dispose(); }
+    number = label(text, ink, 4.4, 3.3, 'italic 500 {}px "Libre Caslon Text", serif', 0.82);
+    number.material.depthWrite = false;
+    stage.scene.add(number);
+  }
+  function arrange() {
+    const n = ids.length;
+    const inner = n > 13 ? 8 : n;
+    ids.forEach((id, i) => {
+      const near = i < inner;
+      const count = near ? inner : n - inner;
+      blocks.get(id).to = { r: near ? 2.95 : 4.15, a: ((near ? i : i - inner) / count) * Math.PI * 2 + (near ? 0 : 0.2), way: near ? 1 : -0.6 };
+    });
+  }
+
+  const stage = makeStage(canvas, (dt, halfW, halfH) => {
+    clock += dt;
+    const quick = still ? 50 : 3.4;
+    pull = damp(pull, pulling ? 1 : 0, pulling ? 3 : 5, dt);
+    jolt = damp(jolt, 0, 4, dt);
+    big = damp(big, mode === 'done' ? 1 : 0, quick, dt);
+    turn += dt * (speed + pull * 5 + jolt * 0.9) * (still ? 0 : 1);
+    const reach = ids.length > 13 ? 4.75 : 3.6;
+    const fit = Math.min((halfW * 0.96) / reach, (halfH * 0.94) / (reach * 0.72));
+    size = size === null ? fit : damp(size, fit, 3, dt);
+    for (const block of blocks.values()) {
+      const { mesh, to, i } = block;
+      if (block.inside) {
+        block.wait -= dt;
+        if (block.wait > 0) continue;
+        mesh.visible = true;
+        const gap = Math.atan2(Math.sin(to.a - block.a), Math.cos(to.a - block.a));
+        block.a += gap * (1 - Math.exp(-quick * dt));
+        block.r = damp(block.r, to.r, quick, dt);
+        const r = block.r * (1 - pull * 0.42), a = block.a + turn * to.way;
+        mesh.position.set(Math.cos(a) * r, Math.sin(clock * 0.9 + i * 1.9) * 0.16 + jolt * Math.sin(clock * 16 + i) * 0.16, Math.sin(a) * r);
+        mesh.rotation.set(clock * 0.24 + i, clock * 0.32 + i * 2 + pull * 3, 0);
+        mesh.scale.setScalar(0.82 + Math.sin(i * 5.1) * 0.12 + (22 - ids.length) * 0.012);
+      } else if (mesh.visible) {
+        if ((block.wait -= dt) > 0) continue;
+        const v = block.v, s = block.spin;
+        v.y -= 20 * dt;
+        mesh.position.set(mesh.position.x + v.x * dt, mesh.position.y + v.y * dt, mesh.position.z + v.z * dt);
+        mesh.rotation.set(mesh.rotation.x + s * dt, mesh.rotation.y + s * 0.7 * dt, mesh.rotation.z);
+        if (mesh.position.y < -16) mesh.visible = false;
+      }
+    }
+    shown = damp(shown, ids.length, still ? 50 : 5, dt);
+    write();
+    number.visible = big < 0.98;
+    number.scale.setScalar(size * (1 + jolt * 0.14) * (1 - big) + 0.001);
+    cap.visible = big > 0.02;
+    cap.scale.setScalar(big * 1.5 + 0.001);
+    cap.position.y = -0.4 + Math.sin(clock * 1.3) * 0.14;
+    cap.rotation.set(0.05, clock * 0.5, 0.08);
+    group.scale.setScalar(size);
+    group.rotation.set(0.42 + pointer.y * 0.35, pointer.x * 0.3, -0.16 + pointer.x * 0.12);
+  });
+  stage.scene.add(group);
+  arrange();
+  for (const block of blocks.values()) block.wait = still ? 0 : block.i * 0.05;
+
   return {
-    /** Keep only these scholarships in the tower. */
+    /** Keep only these scholarships in orbit. */
     keep(next) {
       const stay = new Set(next);
       let n = 0;
       for (const [id, block] of blocks) {
         const inside = stay.has(id);
         if (block.inside && !inside) {
-          const side = block.mesh.position.x < 0 ? -1 : 1;
-          block.wait = still ? 0 : n++ * 0.07;
-          block.v = { x: side * (1.5 + (n % 3)), y: 5 + (n % 4), z: 5 + (n % 3) * 2 };
-          block.spin = { x: 3 + n % 3, y: side * 2, z: -side * (3 + n % 2) };
+          const { x, z } = block.mesh.position;
+          block.wait = still ? 0 : n++ * 0.06;
+          block.v = { x: x * 1.7, y: 6 + (n % 4), z: 3 + Math.abs(z) + (n % 3) };
+          block.spin = (x < 0 ? -1 : 1) * (4 + (n % 3));
         } else if (!block.inside && inside) {
-          block.wait = still ? 0 : n++ * 0.07;
-          block.mesh.position.set(block.to.x, 11, 0);
-          block.mesh.rotation.set(0, 0, 0);
-        } else if (inside) block.wait = still ? 0 : 0.3;
+          block.wait = still ? 0 : n++ * 0.06;
+          block.r = 13;
+        }
         block.inside = inside;
       }
       if (n) jolt = 1;
@@ -423,14 +506,14 @@ export function tower(canvas, list) {
       wake();
     },
     nudge() { jolt = 0.7; wake(); },
-    /** One full turn while the answers are checked. */
-    spin() { spin = Math.PI * 2 * 2.2; wake(); },
-    mode(next) { mode = next; if (next === 'ask') turn = 0.5; else { turn = 0.5 + ((turn - 0.5) % (Math.PI * 2)); } wake(); },
-    redraw: wake,
+    ink(color) { ink = color; wake(); },
+    /** Everything rushes in while the answers are checked. */
+    spin() { pulling = true; wake(); },
+    mode(next) { mode = next; pulling = false; wake(); },
   };
 }
 
-/* Scene 3: graduation day. Caps go up, hang, and come down */
+/* Scene 4: graduation day. Caps go up, hang, and come down */
 export function caps(canvas) {
   const wide = innerWidth >= 700;
   const looks = [paint.blue, paint.deep];
@@ -463,7 +546,7 @@ export function sign(canvas) {
     const mesh = solid(shape, paint[looks[i][0]]);
     for (let side = 0; side < 4; side++) {
       const face = new T.Group();
-      const words = label(letter, looks[i][1], 0.94, 0.94, i < 4 ? '600 {}px Poppins, sans-serif' : 'italic 700 {}px Merriweather, serif', 0.98);
+      const words = label(letter, looks[i][1], 0.94, 0.94, i < 4 ? '600 {}px Poppins, sans-serif' : 'italic 500 {}px "Libre Caslon Text", serif', 0.98);
       words.position.z = 0.504;
       face.rotation.x = (side * Math.PI) / 2;
       face.add(words);

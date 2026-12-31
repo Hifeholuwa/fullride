@@ -1,6 +1,6 @@
 // The home page: the story, the questions and the results.
 import { SCHOLARSHIPS } from './data.js';
-import { QUESTIONS, check, match, timing, today, niceDate, calendar } from './match.js';
+import { QUESTIONS, check, match, today, niceDate, calendar } from './match.js';
 import { pinned, reveal } from './motion.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +39,23 @@ QUESTIONS.forEach((q, index) => {
   $('track').append(el('i'));
 });
 const cards = [...$('questions').children];
+
+/* Every question has its own colour. It floods in from the answer that was tapped. */
+const TONES = ['deep', 'blue', 'gold', 'white', 'blue', 'deep', 'gold'];
+const NUMBER = { deep: '#ffc61a', blue: '#ffffff', gold: '#050b3b', white: '#0f3dff' };
+let touch = null;
+quiz.addEventListener('pointerdown', (e) => { const box = quiz.getBoundingClientRect(); touch = [e.clientX - box.left, e.clientY - box.top]; });
+function tint(tone) {
+  if (quiz.dataset.tone === tone) return;
+  const wash = $('wash');
+  quiz.dataset.base = quiz.dataset.tone;
+  quiz.dataset.tone = tone;
+  tower?.ink(NUMBER[tone]);
+  if (!moving) return;
+  const [x, y] = touch ?? [quiz.clientWidth / 2, quiz.clientHeight / 2];
+  const far = Math.hypot(quiz.clientWidth, quiz.clientHeight);
+  wash.animate([{ clipPath: `circle(0 at ${x}px ${y}px)` }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }], { duration: 1000, easing: 'cubic-bezier(.6, 0, .2, 1)' });
+}
 const possible = () => SCHOLARSHIPS.filter((s) => check(s, answers).verdict !== 'no').map((s) => s.id);
 
 function count(node, to) {
@@ -61,6 +78,7 @@ function show(index) {
     card.dataset.at = i < current ? 'past' : i > current ? 'next' : 'now';
     card.inert = i !== current;
   });
+  tint(TONES[current]);
   update();
 }
 function update() {
@@ -85,7 +103,7 @@ function record(index, value) {
   count($('left'), ids.length);
   $('live').textContent = `${ids.length} scholarships still possible.`;
   const lost = before - ids.length;
-  $('change').textContent = lost > 0 ? `${lost} can’t work for you` : lost < 0 ? `${-lost} came back` : 'All still standing';
+  $('change').textContent = lost > 0 ? `still possible. ${lost} ruled out.` : lost < 0 ? `still possible. ${-lost} came back.` : 'still possible';
   if (lost) tower?.keep(ids);
   else tower?.nudge();
 }
@@ -195,6 +213,7 @@ async function finish() {
   const mine = ++job;
   quiz.dataset.step = 'work';
   tower?.spin();
+  tint('blue');
   await wait(1900);
   if (mine !== job) return;
   render();
@@ -210,6 +229,7 @@ $('edit').addEventListener('click', () => {
   result.hidden = true;
   quiz.hidden = false;
   quiz.dataset.step = 'ask';
+  touch = null;
   $('quiz-3d').prepend($('tower'));
   tower?.mode('ask');
   show(0);
@@ -218,10 +238,30 @@ $('edit').addEventListener('click', () => {
 });
 show(0);
 
+/* The showcase: one scholarship at a time */
+const parade = match(SCHOLARSHIPS, {}, today());
+let wheel = null, front = 0;
+function caption(index) {
+  front = index;
+  const row = parade[index];
+  const line = dateLine(row);
+  const { state, days } = row.when;
+  const text = state === 'open' ? (days === 0 ? 'Closes today' : `Closes in ${days} ${days === 1 ? 'day' : 'days'}`) : line ? `${line[0]} ${line[1]}` : state === 'varies' ? 'Dates vary by course' : 'Next round';
+  $('show-text').replaceChildren(el('h3', {}, row.item.name), el('p', {}, `${row.item.short}. ${text}.`));
+}
+caption(0);
+const turn = (by) => (wheel ? wheel.step(by) : caption((front + by + parade.length) % parade.length));
+$('prev').addEventListener('click', () => turn(-1));
+$('next').addEventListener('click', () => turn(1));
+for (const [on, off] of [['pointerenter', 'pointerleave'], ['focusin', 'focusout']]) {
+  document.querySelector('.show-now').addEventListener(on, () => wheel?.hold(true));
+  document.querySelector('.show-now').addEventListener(off, () => wheel?.hold(false));
+}
+
 /* 3D. If a device can't draw it, the page keeps its flat logo and everything still works. */
 try {
   const three = await import('./scene.js');
-  await document.fonts.load('600 40px Poppins');
+  await Promise.all([document.fonts.load('600 40px Poppins'), document.fonts.load('italic 500 40px "Libre Caslon Text"')]);
   const beats = [...document.querySelectorAll('.beat')];
   // How much of the screen the words use, from the top, as a share of its height.
   const taken = (beat) => (beats[beat].offsetTop + beats[beat].offsetHeight) / $('stack').clientHeight;
@@ -232,13 +272,19 @@ try {
   const stack = three.boxes($('stack'), taken);
   root.classList.add('has-3d');
   if (moving) pinned($('story'), 5, (beat) => stack.set(beat));
-  // The other two scenes are built only when the visitor gets near them.
+  // The other scenes are built only when the visitor gets near them.
   const near = (node, build) => new IntersectionObserver((entries, watch) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     watch.disconnect();
     build();
   }, { rootMargin: '900px' }).observe(node);
-  near($('quiz-3d'), () => { tower = three.tower($('tower'), SCHOLARSHIPS.map((s) => ({ ...s, open: timing(s, today()).state === 'open' }))); tower.keep(possible()); });
+  near($('wheel'), () => { wheel = three.wheel($('wheel'), parade.map((r) => r.item), caption); });
+  near($('quiz-3d'), () => {
+    tower = three.orbit($('tower'), SCHOLARSHIPS);
+    tower.ink(NUMBER[quiz.dataset.tone]);
+    tower.keep(possible());
+    quiz.classList.add('ready');
+  });
   near($('caps'), () => three.caps($('caps')));
 } catch {
   root.classList.add('no-3d');

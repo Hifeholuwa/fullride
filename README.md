@@ -50,4 +50,4 @@ The most useful thing you can do is correct a date. See [CONTRIBUTING.md](CONTRI
 
 ## Licence
 
-Code: [MIT](LICENSE). Fonts: Poppins and Merriweather, both under the SIL Open Font License (see `assets/fonts`). 3D: three.js, MIT (see `js/vendor`). Scholarship names belong to their owners. Fullride isn’t linked to any of them.
+Code: [MIT](LICENSE). Fonts: Poppins and Libre Caslon Text, both under the SIL Open Font License (see `assets/fonts`). 3D: three.js, MIT (see `js/vendor`). Scholarship names belong to their owners. Fullride isn’t linked to any of them.

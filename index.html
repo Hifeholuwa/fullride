@@ -9,7 +9,7 @@
 <title>Fullride: find a master’s that’s fully paid</title>
 <meta name="description" content="Answer seven quick questions and see which fully funded master’s scholarships fit you, with real dates from official pages. Free for Nigerian students, with no login.">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/merriweather-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/libre-caslon-text-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script src="js/boot.js"></script>
 <script type="module" src="js/app.js"></script>
@@ -36,7 +36,7 @@
       <canvas id="stack" aria-hidden="true"></canvas>
       <img class="flat" src="assets/mark.svg" alt="" width="64" height="85">
       <div class="beat b0">
-        <h1>Get your master’s <em>fully paid</em></h1>
+        <h1>Get your <em>master’s</em> <span class="line">fully paid</span></h1>
         <p>Seven questions. 22 real scholarships.</p>
         <a class="btn gold" href="#match">Find my match</a>
       </div>
@@ -59,18 +59,31 @@
   </section>
   <noscript><p class="wrap note">The matcher needs JavaScript. You can still read <a href="all.html">every scholarship</a> without it.</p></noscript>
 
-  <form id="match" class="quiz" data-step="ask" autocomplete="off" aria-labelledby="q-h">
-    <h2 class="sr" id="q-h">Find your match</h2>
-    <div class="quiz-in">
-      <div class="quiz-3d" id="quiz-3d">
-        <canvas id="tower" aria-hidden="true"></canvas>
-        <p class="tally" aria-hidden="true"><b id="left">22</b><span>still possible<small id="change">Gold ones are open now</small></span></p>
-        <p class="sr" role="status" id="live"></p>
+  <section class="show" id="show" aria-labelledby="show-h">
+    <h2 id="show-h"><span class="keep">Twenty-two</span> <em>ways in</em></h2>
+    <div class="show-3d"><canvas id="wheel" aria-hidden="true"></canvas></div>
+    <div class="show-now">
+      <div id="show-text"></div>
+      <div class="show-go">
+        <button type="button" class="arrow" id="prev"><span class="sr">Previous scholarship</span></button>
+        <button type="button" class="arrow" id="next"><span class="sr">Next scholarship</span></button>
       </div>
+    </div>
+  </section>
+
+  <form id="match" class="quiz" data-step="ask" data-tone="deep" autocomplete="off" aria-labelledby="q-h">
+    <h2 class="sr" id="q-h">Find your match</h2>
+    <div class="wash" id="wash"></div>
+    <div class="quiz-in">
       <div class="ask">
         <p class="count"><span id="progress">1 of 7</span><span id="track" class="track" aria-hidden="true"></span></p>
         <div id="questions" class="questions"></div>
         <div class="bar"><button class="text" type="button" id="back">Back</button><button class="text" type="button" id="skip">Skip</button></div>
+      </div>
+      <div class="quiz-3d" id="quiz-3d">
+        <canvas id="tower" aria-hidden="true"></canvas>
+        <p class="tally" aria-hidden="true"><b id="left">22</b><span id="change">scholarships still possible</span></p>
+        <p class="sr" role="status" id="live"></p>
       </div>
     </div>
   </form>
