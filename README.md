@@ -15,13 +15,15 @@ Good information about scholarships is scattered, and many lists are out of date
 - Asks about your degree, age, work, NYSC, field and where you’d like to go.
 - Rules out scholarships whose fixed rules you don’t meet, and tells you why.
 - Sorts the rest by closing date, with the first thing to do for each one.
-- Links to the official page and saves the date to your calendar.
+- Turns every open match into a short card: where, what it pays, what it needs and what to do first.
+- Sends a card to WhatsApp, links to the official page and saves the date to your calendar.
+- Scans the official pages every day and shows when each one was last checked.
 
 It never says you’ll win. A match only means nothing you told it rules you out.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20 or newer. There is nothing to install.
+You need [Node.js](https://nodejs.org) 20 or newer. The website has nothing to install.
 
 ```
 npm start      # opens on http://localhost:4174
@@ -31,11 +33,32 @@ npm run build  # rewrites the list in all.html after you edit js/data.js
 
 The website is plain HTML, CSS and JavaScript, so any static host can serve it.
 
+## The daily scan
+
+Scholarship lists go out of date. Fullride checks itself every morning with `.github/workflows/scan.yml`:
+
+1. It reads each official page and compares its dates with the last visit. No AI is needed for this.
+2. If the dates moved, an AI model reads the page and suggests an update, with a word-for-word quote.
+3. `scan/verify.js` checks the suggestion. The quote must be on the official page and must name the exact day, month and year.
+4. What passes is tested and published. What doesn’t opens an issue for a person, and the card tells visitors to confirm the date first.
+5. Every Monday it also looks for new scholarships. Those are only suggestions. A person adds them.
+
+The AI sees public scholarship pages. It never sees visitors or their answers.
+
+To turn it on, add a repository secret named `ANTHROPIC_API_KEY`. Without a key, the scan still reads the pages and opens an issue when one changes. Some official sites don’t let robots in, and their cards say so.
+
+```
+npm ci --ignore-scripts --prefix scan   # once
+node scan/run.js                        # a scan on your own computer
+```
+
 ## Where things are
 
 | File | What it holds |
 | --- | --- |
 | `js/data.js` | The scholarships: rules, dates and official links |
+| `js/updates.js` | What the daily scan confirmed or changed |
+| `scan/` | The daily scan and its safety checks |
 | `js/match.js` | The matching rules, with no page code |
 | `js/app.js` | The questions and results |
 | `js/demo.js` | The demo that plays before the test |

@@ -507,6 +507,18 @@ export function orbit(canvas, list) {
     },
     nudge() { jolt = 0.7; wake(); },
     ink(color) { ink = color; wake(); },
+    /** Take one box out of the ring. Says where it was on the screen, so its card can fly out from there. */
+    release(id) {
+      const block = blocks.get(id);
+      if (!block?.mesh.visible) return null;
+      const at = block.mesh.getWorldPosition(new T.Vector3()).project(stage.camera);
+      const box = canvas.getBoundingClientRect();
+      block.inside = false;
+      block.mesh.visible = false;
+      jolt = 0.6;
+      wake();
+      return { x: box.left + ((at.x + 1) / 2) * box.width, y: box.top + ((1 - at.y) / 2) * box.height };
+    },
     /** Everything rushes in while the answers are checked. */
     spin() { pulling = true; wake(); },
     mode(next) { mode = next; pulling = false; wake(); },

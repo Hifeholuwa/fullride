@@ -1,0 +1,7 @@
+{
+  "name": "fullride-scan",
+  "private": true,
+  "type": "module",
+  "description": "The daily scholarship scan. The website itself needs none of this.",
+  "dependencies": { "@anthropic-ai/sdk": "1.25.0" }
+}

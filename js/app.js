@@ -1,6 +1,6 @@
 // The home page: the story, the questions and the results.
-import { SCHOLARSHIPS } from './data.js';
-import { QUESTIONS, check, match, today, niceDate, calendar } from './match.js';
+import { SCHOLARSHIPS, SCANNED } from './data.js';
+import { QUESTIONS, check, match, today, niceDate, daysBetween, calendar } from './match.js';
 import { pinned, reveal } from './motion.js';
 import { demo } from './demo.js';
 
@@ -144,6 +144,61 @@ function dateLine({ when }) {
   return null;
 }
 
+const link = () => (location.protocol === 'https:' ? `\n\nFind yours: ${location.origin}${location.pathname}` : '');
+const whatsapp = (text) => `https://wa.me/?text=${encodeURIComponent(`${text}\n\nConfirm every date on the official page. Nobody sells a real scholarship.${link()}`)}`;
+/** How fresh this entry is, in words. Never claims more than the last scan proved. */
+function fresh(item) {
+  if (item.doubt) return 'This page just changed. Confirm the date first.';
+  if (item.source === 'search') return 'We couldn’t open this page. Check it twice.';
+  return `Checked ${niceDate(item.seen)}${daysBetween(item.seen, today()) > 10 ? '. Confirm the date' : ''}`;
+}
+
+/** A short card: just what someone needs to decide and to start. */
+function ticket(row) {
+  const { item, reasons, when } = row;
+  const line = dateLine(row);
+  const needs = [...reasons.map((r) => r.text.replace(/^Needs /, '')), ...item.also].map((t) => t[0].toUpperCase() + t.slice(1));
+  const fact = (name, text) => el('div', {}, el('dt', {}, name), el('dd', {}, text));
+  const send = whatsapp([`*${item.name}*`, `${line[0]} ${line[1]}`, `Where: ${item.to}`, `Pays: ${item.covers}`, `Do first: ${item.first}`, item.url].join('\n'));
+  const rest = [...needs.slice(2), when.window.note].filter(Boolean);
+  return el('li', { className: 'ticket' },
+    el('p', { className: 'days' }, el('b', {}, String(line[2])), el('span', {}, line[3], el('small', {}, `${line[0]} ${line[1]}`))),
+    el('h3', {}, item.name),
+    el('dl', {}, fact('Where', item.to), fact('Pays', item.covers), needs.length ? fact('Needs', needs.slice(0, 2).join('. ')) : null, fact('Do first', item.first)),
+    el('div', { className: 'go' },
+      el('a', { className: 'btn', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, when.state === 'open' ? 'Apply' : 'See page', el('span', { className: 'sr' }, ` for ${item.name} on the official page, opens in a new tab`)),
+      el('a', { className: 'btn wa', href: send, target: '_blank', rel: 'noopener noreferrer' }, 'WhatsApp', el('span', { className: 'sr' }, `: send ${item.name}`))),
+    el('details', {}, el('summary', {}, fresh(item)),
+      item.proof && el('p', { className: 'quote' }, `The official page says: “${item.proof}”`),
+      ...rest.map((t) => el('p', {}, /[.!?]$/.test(t) ? t : `${t}.`)),
+      el('button', { className: 'text', type: 'button', onclick: () => save(item, when.window) }, 'Add to calendar')));
+}
+
+/** The cards leave the floating boxes one by one and land in place. */
+async function deal(rows, mine) {
+  const deck = $('deck');
+  if (!moving) return;
+  deck.classList.add('dealing');
+  await wait(1100);
+  const flights = [];
+  for (const [i, node] of [...deck.children].entries()) {
+    if (mine !== job) break;
+    const from = tower?.release(rows[i].item.id);
+    const to = node.getBoundingClientRect();
+    const x = from ? from.x - to.left - to.width / 2 : 0;
+    const y = from ? from.y - to.top - to.height / 2 : 160;
+    node.classList.add('out');
+    flights.push(node.animate([
+      { transform: `translate(${x}px, ${y}px) scale(.1) rotate(-40deg)`, borderRadius: '60px' },
+      { transform: `translate(${x * 0.55}px, ${y * 0.6 - 70}px) scale(.55) rotate(10deg)`, offset: 0.45 },
+      { transform: 'none' },
+    ], { duration: 950, easing: 'cubic-bezier(.3, .7, .2, 1)' }).finished.catch(() => {}));
+    await wait(190);
+  }
+  await Promise.all(flights);
+  deck.classList.remove('dealing');
+}
+
 function card(row) {
   const { item, verdict, reasons, when } = row;
   const line = dateLine(row);
@@ -162,7 +217,7 @@ function card(row) {
     el('details', {}, el('summary', {}, 'Details'),
       el('p', {}, `${item.covers}.`), list,
       note && el('p', { className: 'fine' }, note),
-      item.source === 'search' && el('p', { className: 'fine' }, 'We couldn’t open this official page ourselves.')),
+      el('p', { className: 'fine' }, fresh(item))),
     el('div', { className: 'go' }, el('a', { className: 'btn', href: item.url, target: '_blank', rel: 'noopener noreferrer' }, 'Official page', el('span', { className: 'sr' }, ` for ${item.name}, opens in a new tab`)),
       when.window && el('button', { className: 'text', type: 'button', onclick: () => save(item, when.window) }, 'Add to calendar')));
   node.dataset.verdict = verdict;
@@ -184,7 +239,7 @@ function render() {
   const more = later ? ` ${later} more ${later === 1 ? 'is' : 'are'} worth planning for.` : '';
   if (open.length) {
     $('result-h').replaceChildren(el('b', {}, String(open.length)), ' open to you now');
-    $('result-p').textContent = `The first one closes on ${niceDate(open[0].when.window.close)}.${more}`;
+    $('result-p').textContent = `The first one closes on ${niceDate(open[0].when.window.close)}.${more} Official pages last scanned ${niceDate(SCANNED)}.`;
   } else if (later) {
     $('result-h').replaceChildren(el('b', {}, String(later)), ' to plan for');
     $('result-p').textContent = 'None of them is open today, so you have time to prepare well.';
@@ -192,10 +247,13 @@ function render() {
     $('result-h').replaceChildren('Nothing fits ', el('em', {}, 'yet'));
     $('result-p').textContent = 'See what’s in the way below, and what you can still change.';
   }
+  const dealt = open.length ? open : good.filter((r) => r.when.state === 'soon');
+  $('deck').replaceChildren(...dealt.map(ticket));
+  $('deck').hidden = !dealt.length;
   const body = $('groups');
   body.replaceChildren();
   for (const [state, [first, loud, text]] of Object.entries(GROUPS)) {
-    const some = good.filter((r) => r.when.state === state);
+    const some = good.filter((r) => r.when.state === state && !dealt.includes(r));
     if (some.length) body.append(el('section', {}, el('div', { className: 'group-top rise' }, el('h3', {}, `${first} `, el('em', {}, loud)), el('p', {}, text)), el('ul', { className: 'cards' }, ...some.map(card))));
   }
   const out = rows.filter((r) => r.verdict === 'no').sort((a, b) => b.later - a.later);
@@ -203,11 +261,11 @@ function render() {
     body.append(el('details', { className: 'outs rise', open: good.length === 0 }, el('summary', {}, `${out.length} that don’t fit, and why`),
       el('ul', {}, ...out.map((r) => el('li', {}, el('b', {}, r.item.name), el('span', { className: r.later ? 'later' : '' }, r.later ? 'Not yet' : 'Not for you'), el('p', {}, `${r.reasons.filter((x) => x.kind === 'no').map((x) => x.text).join('. ')}.`))))));
   }
-  const link = location.protocol === 'https:' ? `\n\nFind yours: ${location.origin}${location.pathname}` : '';
   const lines = good.filter((r) => r.when.state !== 'next').slice(0, 8).map((r) => { const d = dateLine(r); return `- ${r.item.name}${d ? ` (${d[0].toLowerCase()} ${d[1]})` : ''}\n  ${r.item.url}`; });
-  $('share').href = `https://wa.me/?text=${encodeURIComponent(`Master’s scholarships to check:\n${lines.join('\n')}\n\nConfirm every date on the official page. Nobody sells a real scholarship.${link}`)}`;
+  $('share').href = whatsapp(`Master’s scholarships to check:\n${lines.join('\n')}`);
   $('share').hidden = lines.length === 0;
   reveal(body.querySelectorAll('.rise, .card'));
+  return dealt;
 }
 
 async function finish() {
@@ -217,13 +275,14 @@ async function finish() {
   tint('blue');
   await wait(1900);
   if (mine !== job) return;
-  render();
+  const dealt = render();
   $('result-3d').append($('tower'));
   quiz.hidden = true;
   result.hidden = false;
   tower?.mode('done');
   result.scrollIntoView({ block: 'start', behavior: 'instant' });
   result.focus({ preventScroll: true });
+  deal(dealt, mine);
 }
 $('edit').addEventListener('click', () => {
   job++;
@@ -233,6 +292,7 @@ $('edit').addEventListener('click', () => {
   touch = null;
   $('quiz-3d').prepend($('tower'));
   tower?.mode('ask');
+  tower?.keep(possible());
   show(0);
   quiz.scrollIntoView({ block: 'start', behavior: 'instant' });
   cards[0].focus({ preventScroll: true });

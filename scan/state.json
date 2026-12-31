@@ -1,0 +1,75 @@
+{
+  "ptdf": {
+    "print": "8203ec35ed839d98"
+  },
+  "si": {
+    "print": "a062058665ab63fc"
+  },
+  "jjwbgsp": {
+    "print": "a9d6508ef8f2bdcf"
+  },
+  "mandela": {
+    "print": "d40d447db3f513ad"
+  },
+  "turkiye": {
+    "print": "075a69135ccd9772"
+  },
+  "gates": {
+    "print": "18d7cf9b0cb43a5b"
+  },
+  "cambridge": {
+    "changed": "e5cfa386d4099d49",
+    "asked": true
+  },
+  "oxford": {
+    "missed": 2,
+    "why": "the page came back almost empty"
+  },
+  "clarendon": {
+    "missed": 2,
+    "why": "the page answered 403"
+  },
+  "glocal": {
+    "missed": 2,
+    "why": "fetch failed"
+  },
+  "imsiss": {
+    "missed": 2,
+    "why": "fetch failed"
+  },
+  "erasmus": {
+    "print": "a7e7fff49322d291"
+  },
+  "daad": {
+    "missed": 2,
+    "why": "fetch failed"
+  },
+  "chevening": {
+    "print": "db5209fef9ca145a"
+  },
+  "shared": {
+    "print": "90741dc977eadac4"
+  },
+  "commonwealth": {
+    "print": "1295056710c81752"
+  },
+  "rhodes": {
+    "print": "7d61b6361987c838"
+  },
+  "casement": {
+    "print": "f38b6f799f239467"
+  },
+  "edinburgh": {
+    "missed": 2,
+    "why": "the page answered 403"
+  },
+  "knight": {
+    "print": "d35e90a77c2407e0"
+  },
+  "eth": {
+    "print": "8a1c05c9f7edbd9b"
+  },
+  "hungary": {
+    "print": "d2b13f9c34e9776e"
+  }
+}

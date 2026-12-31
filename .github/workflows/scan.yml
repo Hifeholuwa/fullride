@@ -1,0 +1,37 @@
+name: Daily scholarship scan
+on:
+  schedule:
+    - cron: '17 4 * * *' # 5:17 every morning in Nigeria
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency: scan
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --prefix scan
+      - name: Read the official pages
+        run: node scan/run.js
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - run: npm run build
+      # If any test fails, nothing below runs and the website stays as it was.
+      - run: npm test
+      - name: Publish what passed
+        run: |
+          git config user.name "Fullride scan"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/updates.js scan/state.json all.html
+          git diff --cached --quiet || (git commit -m "Daily scan" && git push)
+      - name: Ask a person about the rest
+        if: hashFiles('scan/report.md') != ''
+        run: test ! -s scan/report.md || gh issue create --title "Scholarships to check, $(date +%F)" --body-file scan/report.md
+        env:
+          GH_TOKEN: ${{ github.token }}

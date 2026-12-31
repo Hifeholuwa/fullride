@@ -5,11 +5,14 @@
 // Rules: ask = the question id. no = answers that rule it out. check = answers that need a closer look.
 // windows: open is left out when the round had already opened and we did not confirm the date.
 // need finishes the sentence "Needs …". later = something that can still change, like work experience.
-export const CHECKED = '2026-12-31';
+import { UPDATES } from './updates.js';
+
+export const CHECKED = '2026-12-31'; // the day a person last read every entry
+export const SCANNED = UPDATES.checked; // the day the scan last ran
 
 const YOUNG = ['a35', 'o36'];
 
-export const SCHOLARSHIPS = [
+export const LIST = [
   {
     id: 'ptdf', tag: 'PTDF', name: 'PTDF Overseas Scholarship', host: 'Petroleum Technology Development Fund', to: 'UK, Germany, France, Malaysia', short: 'UK / Europe',
     places: ['uk', 'europe', 'asia'], source: 'page', url: 'https://scholarship.ptdf.gov.ng/guidelines',
@@ -245,3 +248,12 @@ export const SCHOLARSHIPS = [
     ],
   },
 ];
+
+/** Put what the daily scan confirmed on top of an entry. New dates replace every sentence that mentioned the old ones. */
+export function freshen(item, found) {
+  if (!found) return { ...item, seen: CHECKED };
+  const { seen = CHECKED, proof, doubt, windows, first } = found;
+  const moved = windows && { windows, first, next: undefined, varies: undefined };
+  return { ...item, ...moved, seen, proof, doubt, ...(proof && { source: 'page' }) };
+}
+export const SCHOLARSHIPS = LIST.map((item) => freshen(item, UPDATES.items[item.id]));

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCHOLARSHIPS, CHECKED } from '../js/data.js';
+import { SCHOLARSHIPS, LIST, CHECKED } from '../js/data.js';
 import { QUESTIONS, check, match, timing, today, daysBetween, calendar } from '../js/match.js';
 import { listHtml } from '../scripts/build-list.js';
 
-const by = (id) => SCHOLARSHIPS.find((s) => s.id === id);
+// The date tests use the hand-checked list, because the daily scan can move the live dates.
+const by = (id) => LIST.find((s) => s.id === id);
 const strong = { degree: 'yes', grade: 'first', age: 'u25', work: 'y2', nysc: 'done', field: 'energy', place: 'any' };
 const verdict = (id, changes = {}) => check(by(id), { ...strong, ...changes }).verdict;
 
@@ -87,7 +88,7 @@ test('an expected date is never shown as open', () => {
 });
 
 test('open scholarships come first, nearest deadline first', () => {
-  const rows = match(SCHOLARSHIPS, strong, '2026-12-31');
+  const rows = match(LIST, strong, '2026-12-31');
   assert.equal(rows.length, SCHOLARSHIPS.length);
   assert.equal(rows[0].when.state, 'open');
   const open = rows.filter((r) => r.when.state === 'open').map((r) => r.when.window.close);
@@ -117,6 +118,6 @@ test('pages keep the privacy promise', () => {
     assert.match(page, /default-src 'none'/, file);
     assert.doesNotMatch(page, /<script[^>]+src="https?:/, file);
   }
-  const code = ['app', 'boot', 'data', 'demo', 'footer', 'match', 'menu', 'motion', 'scene'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('');
+  const code = ['app', 'boot', 'data', 'demo', 'footer', 'match', 'menu', 'motion', 'scene', 'updates'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('');
   assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|document\.cookie/);
 });
