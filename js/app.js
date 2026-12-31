@@ -3,6 +3,7 @@ import { SCHOLARSHIPS, SCANNED } from './data.js';
 import { QUESTIONS, check, match, today, niceDate, daysBetween, calendar } from './match.js';
 import { pinned, reveal } from './motion.js';
 import { demo } from './demo.js';
+import { tell, countVisit } from './count.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -265,7 +266,7 @@ function render() {
   $('share').href = whatsapp(`Master’s scholarships to check:\n${lines.join('\n')}`);
   $('share').hidden = lines.length === 0;
   reveal(body.querySelectorAll('.rise, .card'));
-  return dealt;
+  return { dealt, fits: good.length > 0 };
 }
 
 async function finish() {
@@ -275,7 +276,8 @@ async function finish() {
   tint('blue');
   await wait(1900);
   if (mine !== job) return;
-  const dealt = render();
+  const { dealt, fits } = render();
+  tell(fits ? 'match' : 'none');
   $('result-3d').append($('tower'));
   quiz.hidden = true;
   result.hidden = false;
@@ -298,6 +300,7 @@ $('edit').addEventListener('click', () => {
   cards[0].focus({ preventScroll: true });
 });
 show(0);
+countVisit();
 
 /* The showcase: one scholarship at a time */
 const parade = match(SCHOLARSHIPS, {}, today());

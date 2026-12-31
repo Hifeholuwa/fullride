@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localDb } from './local-db.js';
+import { onRequestPost as count } from '../functions/api/count.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = Number(process.env.PORT) || 4174;
@@ -16,8 +18,18 @@ const types = {
   '.mp4': 'video/mp4',
 };
 
+const env = { DB: await localDb().catch(() => null) }; // totals kept in memory
+
 createServer(async (req, res) => {
   try {
+    if (req.method === 'POST' && req.url === '/api/count') {
+      const parts = [];
+      for await (const part of req) parts.push(part);
+      const answer = await count({ request: new Request(`http://${req.headers.host}/api/count`, { method: 'POST', body: Buffer.concat(parts), headers: { Origin: req.headers.origin ?? '' } }), env });
+      res.writeHead(answer.status);
+      res.end();
+      return;
+    }
     let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(root, path));

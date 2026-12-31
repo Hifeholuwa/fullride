@@ -6,7 +6,7 @@ A “full ride” pays for everything: tuition, living costs and flights. That�
 
 Find a funded master’s that fits you. Seven quick questions, 22 scholarships, and a clear reason for every match.
 
-Fullride is a free, open-source website for students and graduates in Nigeria. There’s no login, no tracking and nothing to pay.
+Fullride is a free, open-source website for students and graduates in Nigeria. There’s no login and nothing to pay. It counts daily totals, such as visits, with nothing about the visitor.
 
 ## The problem
 
@@ -33,7 +33,7 @@ npm test       # checks the rules, the dates and the privacy promise
 npm run build  # rewrites the list in all.html after you edit js/data.js
 ```
 
-The website is plain HTML, CSS and JavaScript, so any static host can serve it.
+The website is plain HTML, CSS and JavaScript, so any static host can serve it. The daily totals need Cloudflare Pages and a D1 database (`db/schema.sql`). Without them, nothing is counted and the rest still works.
 
 ## The daily scan
 
