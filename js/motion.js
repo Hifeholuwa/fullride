@@ -1,15 +1,18 @@
 // Scroll movement. Decoration only: the page can be read without it.
+import { phone, scenes } from './swipe.js';
+
 const root = document.documentElement;
 const moving = root.classList.contains('motion');
 
 /** A section that stays put while scrolling moves it through its beats. Each beat holds. */
 export function pinned(section, count, change) {
+  const scene = scenes(section, count);
   let queued = false;
   const update = () => {
     queued = false;
     const { top, height } = section.getBoundingClientRect();
     const p = Math.max(0, Math.min(0.999, -top / (height - innerHeight)));
-    const beat = String(Math.floor(p * count));
+    const beat = String(phone.matches ? scene() : Math.floor(p * count));
     if (section.dataset.beat === beat) return;
     section.dataset.beat = beat;
     change(Number(beat));

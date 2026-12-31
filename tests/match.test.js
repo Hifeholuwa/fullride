@@ -118,7 +118,7 @@ test('pages keep the privacy promise', () => {
     assert.match(page, /default-src 'none'/, file);
     assert.doesNotMatch(page, /<script[^>]+src="https?:/, file);
   }
-  const code = ['app', 'boot', 'data', 'demo', 'footer', 'match', 'menu', 'motion', 'scene', 'updates'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('');
+  const code = ['app', 'boot', 'data', 'demo', 'footer', 'match', 'menu', 'motion', 'scene', 'swipe', 'updates'].map((f) => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('');
   assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|document\.cookie/);
 });
 

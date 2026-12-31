@@ -534,3 +534,11 @@ summary::after { content: "+"; font-size: 1.7rem; font-weight: 400; line-height:
   .opts span { min-height: 62px; }
   .bar { margin-top: 26px; }
 }
+
+/* Phones: one swipe, one scene. js/swipe.js adds the stops. */
+.stop { display: none; }
+@media (max-width: 860px), (pointer: coarse) {
+  .scenes.live { height: calc(100svh + (var(--scenes) - 1) * 60svh); }
+  .scenes .stop { display: block; position: absolute; top: calc(var(--i) * 60svh); left: 0; width: 1px; height: 1px; pointer-events: none; }
+}
+@media (max-width: 860px), (pointer: coarse) { .live.story, .gap.live { position: relative; } }
