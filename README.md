@@ -1,5 +1,7 @@
 # Fullride
 
+**Live site: [fullride.pages.dev](https://fullride.pages.dev)**
+
 A “full ride” pays for everything: tuition, living costs and flights. That’s what the three boxes in the logo stand for.
 
 Find a funded master’s that fits you. Seven quick questions, 22 scholarships, and a clear reason for every match.
