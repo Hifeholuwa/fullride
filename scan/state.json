@@ -1,6 +1,7 @@
 {
   "ptdf": {
-    "print": "8203ec35ed839d98"
+    "print": "8203ec35ed839d98",
+    "changed": "37dc0e2376f1442a"
   },
   "si": {
     "print": "a062058665ab63fc"
@@ -12,29 +13,31 @@
     "print": "d40d447db3f513ad"
   },
   "turkiye": {
-    "print": "075a69135ccd9772"
+    "print": "075a69135ccd9772",
+    "changed": "f01427c1e488ab8b"
   },
   "gates": {
-    "print": "18d7cf9b0cb43a5b"
+    "print": "18d7cf9b0cb43a5b",
+    "changed": "68d9e9a8c5bc1321"
   },
   "cambridge": {
     "changed": "e5cfa386d4099d49",
     "asked": true
   },
   "oxford": {
-    "missed": 3,
+    "missed": 4,
     "why": "the page came back almost empty"
   },
   "clarendon": {
-    "missed": 3,
+    "missed": 4,
     "why": "the page answered 403"
   },
   "glocal": {
-    "missed": 3,
+    "missed": 4,
     "why": "fetch failed"
   },
   "imsiss": {
-    "missed": 3,
+    "missed": 4,
     "why": "fetch failed"
   },
   "erasmus": {
@@ -42,7 +45,8 @@
   },
   "daad": {
     "missed": 3,
-    "why": "fetch failed"
+    "why": "fetch failed",
+    "changed": "0795c7e86fdfa103"
   },
   "chevening": {
     "print": "db5209fef9ca145a"
@@ -54,24 +58,28 @@
     "print": "1295056710c81752"
   },
   "rhodes": {
-    "print": "7d61b6361987c838"
+    "print": "7d61b6361987c838",
+    "changed": "7e678462862d0e80"
   },
   "casement": {
-    "print": "f38b6f799f239467"
+    "print": "f38b6f799f239467",
+    "changed": "8d6b63df39ad5601"
   },
   "edinburgh": {
-    "missed": 3,
+    "missed": 4,
     "why": "the page answered 403"
   },
   "knight": {
     "print": "d35e90a77c2407e0"
   },
   "eth": {
-    "print": "8a1c05c9f7edbd9b"
+    "print": "8a1c05c9f7edbd9b",
+    "changed": "952e24296ebcc880"
   },
   "hungary": {
     "print": "d2b13f9c34e9776e",
     "missed": 1,
-    "why": "the page came back almost empty"
+    "why": "the page came back almost empty",
+    "changed": "30fb6749bb2eec2f"
   }
 }
