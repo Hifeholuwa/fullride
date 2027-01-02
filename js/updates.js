@@ -1,7 +1,7 @@
 // Written by the daily scan (scan/run.js). Each entry passed the checks in scan/verify.js.
 // If you correct a scholarship by hand in data.js, delete its entry here.
 export const UPDATES = {
-  "checked": "2027-01-01",
+  "checked": "2027-01-02",
   "items": {
     "ptdf": {
       "seen": "2026-12-31",
@@ -9,15 +9,15 @@ export const UPDATES = {
       "doubt": true
     },
     "si": {
-      "seen": "2027-01-01",
+      "seen": "2027-01-02",
       "proof": "15 January 2027 : Apply to Swedish master’s programmes through University Admissions."
     },
     "jjwbgsp": {
-      "seen": "2027-01-01",
+      "seen": "2027-01-02",
       "proof": "Application Window #1 from January 18 to February 26, 2027"
     },
     "mandela": {
-      "seen": "2027-01-01",
+      "seen": "2027-01-02",
       "proof": "Applications close by the end of Wednesday, 14 April 2027 23:59 GMT+2."
     },
     "turkiye": {
@@ -30,16 +30,16 @@ export const UPDATES = {
       "doubt": true
     },
     "erasmus": {
-      "seen": "2027-01-01"
+      "seen": "2027-01-02"
     },
     "chevening": {
-      "seen": "2027-01-01"
+      "seen": "2027-01-02"
     },
     "shared": {
-      "seen": "2027-01-01"
+      "seen": "2027-01-02"
     },
     "commonwealth": {
-      "seen": "2027-01-01"
+      "seen": "2027-01-02"
     },
     "rhodes": {
       "seen": "2026-12-31",
@@ -50,7 +50,7 @@ export const UPDATES = {
       "doubt": true
     },
     "knight": {
-      "seen": "2027-01-01"
+      "seen": "2027-01-02"
     },
     "eth": {
       "seen": "2026-12-31",
